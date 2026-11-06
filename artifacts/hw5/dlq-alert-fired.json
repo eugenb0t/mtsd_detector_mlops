@@ -1,0 +1,23 @@
+{
+  "task_id": "hw5-dlq-alert-a53c69f2-afd5-4e59-b4a4-35e62bedd304",
+  "worker_outcome": "dead-lettered after invalid payload validation",
+  "loki_messages": [
+    "invalid task payload; moving to DLQ",
+    "task moved to dead-letter queue",
+    "task processing dead-lettered"
+  ],
+  "trace_id": "fd9f91de5b64d77229bfdf6f83a0ed02",
+  "trace_span_count": 4,
+  "alert": {
+    "uid": "mtsd-dlq-not-empty",
+    "name": "Dead-letter queue contains messages",
+    "state": "firing",
+    "health": "ok",
+    "active_at_utc": "2026-11-06T18:14:30Z",
+    "for_seconds": null
+  },
+  "dlq_queue": {
+    "messages_ready": 1,
+    "messages_unacknowledged": 0
+  }
+}

@@ -1,4 +1,4 @@
-.PHONY: sync lint format test cov up-db up-mlflow up-rabbit up-prod up-hw4 down pre-commit smoke env mlflow-pipeline mlflow-detector mtsd-source mtsd-experiment mtsd-protection-demo
+.PHONY: sync lint format test cov up-db up-mlflow up-rabbit up-prod up-hw4 down pre-commit smoke env mlflow-pipeline mlflow-detector mtsd-source mtsd-experiment mtsd-protection-demo observability-healthcheck
 
 sync:
 	uv sync
@@ -35,10 +35,10 @@ mlflow-detector:
 	uv run mlflow-detector --tracking-uri $${MLFLOW_TRACKING_URI:-http://127.0.0.1:5000}
 
 up-prod: env
-	docker compose --profile prod up --build -d
+	docker compose up --build -d
 
 up-hw4: env
-	docker compose --profile prod --profile hw4 up --build -d --scale worker=$${WORKERS:-1}
+	docker compose up --build -d --scale worker=$${WORKERS:-1}
 
 mtsd-source:
 	uv run mtsd-source --image "$${IMAGE:?set IMAGE=/path/to/image.jpg}" --count $${COUNT:-100}
@@ -49,8 +49,11 @@ mtsd-experiment:
 mtsd-protection-demo:
 	uv run mtsd-protection-demo "$(SCENARIO)" --count $${COUNT:-30} $(if $(IMAGE),--image "$(IMAGE)")
 
+observability-healthcheck:
+	gcc -O2 -static -s -o observability/healthcheck observability/healthcheck.c
+
 down:
-	docker compose --profile prod down
+	docker compose down
 
 pre-commit:
 	uv run pre-commit run --all-files

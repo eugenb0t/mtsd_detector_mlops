@@ -153,6 +153,51 @@ async def test_worker_acks_after_idempotent_result_with_test_rabbit_broker() -> 
 
 
 @pytest.mark.asyncio
+async def test_duplicate_done_delivery_is_not_counted_as_new_completion() -> None:
+    from mtsd_detector.task_worker import WorkerRuntime
+
+    class Metrics:
+        def __init__(self) -> None:
+            self.results: list[str] = []
+
+        def task_started(self) -> None:
+            pass
+
+        def task_finished(
+            self,
+            result: str,
+            _seconds: float,
+            _completion_age_s: float | None = None,
+        ) -> None:
+            self.results.append(result)
+
+        def redelivered(self) -> None:
+            pass
+
+    task = DetectionTask(
+        task_id="duplicate-done-task",
+        image_base64=base64.b64encode(b"image" * 8).decode(),
+        submitted_at=datetime.now(UTC),
+    )
+    store = FakeStore()
+    store.done.add(task.task_id)
+    metrics = Metrics()
+    runtime = WorkerRuntime(
+        _settings(),
+        store=store,
+        model=FakeModel(),
+        metrics=metrics,  # type: ignore[arg-type]
+    )
+    message = FakeMessage()
+
+    await runtime.handle(task.model_dump(mode="json"), message)  # type: ignore[arg-type]
+
+    message.ack.assert_awaited_once()
+    assert metrics.results == ["duplicate"]
+    assert store.completed == []
+
+
+@pytest.mark.asyncio
 async def test_loaded_model_moves_blocking_inference_off_event_loop() -> None:
     class BlockingDetector:
         def predict(self, _payload: Any) -> list[dict[str, Any]]:
@@ -249,7 +294,10 @@ async def test_worker_republishes_transient_failure_with_incremented_attempt() -
     await runtime.handle(task.model_dump(mode="json"), message)  # type: ignore[arg-type]
 
     assert publisher.calls[0]["queue"].name == "mtsd.tasks.pending"
-    assert publisher.calls[0]["headers"] == {"x-retry-count": 1}
+    assert publisher.calls[0]["headers"] == {
+        "x-retry-count": 1,
+        "task_id": "task-retry-1",
+    }
     message.ack.assert_awaited_once()
 
 

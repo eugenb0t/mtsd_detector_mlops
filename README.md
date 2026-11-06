@@ -27,7 +27,9 @@ uv run uvicorn mtsd_detector.app:create_app --factory --host 0.0.0.0 --port 8000
 
 Браузер: http://127.0.0.1:8000/ → редирект на Swagger (`/docs`).
 
-Полный стек: `make up-prod`. Smoke: `make smoke`.
+Полный прикладной стек: `make up-prod`. Smoke: `make smoke`. Обычный
+`docker compose up -d` запускает API, worker и их зависимости; стек наблюдаемости
+включается отдельными профилями ДЗ5.
 
 ### Эндпоинты
 
@@ -55,12 +57,12 @@ cp .env.example .env
 uv sync
 docker compose up -d mlflow
 uv run mlflow-pipeline \
-  --prepared-root /media/eugene/data21/mtsd/prepared_mtsd20 \
-  --images-root /media/eugene/data21/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images
+  --prepared-root /media/eugene/data23/mtsd/prepared_mtsd20 \
+  --images-root /media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images
 uv run mlflow-detector \
-  --prepared-root /media/eugene/data21/mtsd/prepared_mtsd20 \
-  --images-root /media/eugene/data21/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images
-docker compose --profile prod up --build -d app
+  --prepared-root /media/eugene/data23/mtsd/prepared_mtsd20 \
+  --images-root /media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images
+docker compose up --build -d app
 ```
 
 UI: http://127.0.0.1:5000. После регистрации alias приложение загружает
@@ -79,19 +81,19 @@ batch source. Внешний `POST /api/v1/tasks` при переполнени�
 `503` с `Retry-After` (это load shedding на границе системы), а не ждёт очередь.
 
 ```bash
-docker compose --profile prod --profile hw4 up --build -d --scale worker=1
+docker compose up --build -d --scale worker=1
 APP_RABBIT__URL=amqp://guest:guest@127.0.0.1:5672/ \
 APP_DATABASE__URL=postgresql://mtsd:mtsd@127.0.0.1:5433/mtsd \
 uv run mtsd-source \
-  --image /media/eugene/data21/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images/mAU-BrDS6uvsqWDAaQKBGQ.jpg \
+  --image /media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images \
   --count 100
 APP_RABBIT__URL=amqp://guest:guest@127.0.0.1:5672/ \
 APP_DATABASE__URL=postgresql://mtsd:mtsd@127.0.0.1:5433/mtsd \
 uv run mtsd-experiment \
-  --image /media/eugene/data21/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images/mAU-BrDS6uvsqWDAaQKBGQ.jpg \
+  --image /media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images \
   --count 100 \
   --output artifacts/hw4/bounded-1-worker.jsonl
-docker compose --profile hw4 up -d --scale worker=2
+docker compose up -d --scale worker=2
 ```
 
 `prefetch_count=2` явно равен `worker_concurrency=2`; inference вынесен из
@@ -135,6 +137,136 @@ batch генерируется лениво; временная серия та�
 Heap RabbitMQ колеблется из-за фоновой активности узла, поэтому в отчёте
 показываются измеренные значения и baseline, без предположения о линейной
 зависимости памяти от длины очереди.
+
+## ДЗ5: наблюдаемость
+
+Стек ДЗ5 подключается Compose-профилем `observability` и не стартует при
+обычном `docker compose up`. Он включает Alloy → Loki для логов, OTLP Collector
+→ Tempo для трассировок, Collector → Prometheus для метрик, а Grafana получает
+источники, dashboard и alert rules. Prometheus также снимает метрики RabbitMQ
+по очередям. Alloy собирает Docker stdout через ограниченный socket-proxy
+(`POST=0`). Глобальные метки логов ограничены `service`, `level`, `env`;
+`task_id` и trace ID остаются полями JSON для поиска.
+
+Скопируйте `.env.example` в `.env` и задайте `OTEL_SDK_DISABLED=false`, затем
+запустите полный стек:
+
+```bash
+cp .env.example .env
+# Set OTEL_SDK_DISABLED=false in .env
+make observability-healthcheck
+docker compose --profile observability up --build -d --scale worker=1
+docker compose --profile observability ps
+```
+
+`make observability-healthcheck` собирает статическую HTTP-пробу для distroless
+Tempo и Collector; Alloy проверяется запросом `/-/ready` из своего Bash runtime.
+Health checks обращаются к readiness endpoints сервисов, а не проверяют только
+наличие процесса.
+
+Grafana доступна на http://127.0.0.1:3001. Учётные данные задаются
+`GRAFANA_ADMIN_USER` и `GRAFANA_ADMIN_PASSWORD`. Дашборд `Конвейер MTSD:
+противодавление и наблюдаемость` показывает ready/unacked и лимит очереди,
+скорость публикации и обработки, throughput каждого worker, p50/p95/p99
+inference, API, полной длительности задачи и обработки delivery, память
+процессов, 503 и DLQ. Worker delivery duration измеряется от входа в handler
+до ACK, повторной публикации или маршрутизации в DLQ; отдельная task completion
+age охватывает время от `submitted_at` до финального результата, включая ожидание
+publisher confirm, очередь RabbitMQ, inference и запись результата.
+Alerts: ready очередь выше 90% лимита не менее минуты и
+DLQ не пуста. Retention: Loki и Tempo 72 часа, Prometheus 3 дня/512 MB.
+
+Настоящий набор найден на read-only разделе `/media/eugene/data23`:
+`/media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset`.
+`manifest.json` называет его `mtsd20_letterbox_640` и фиксирует 41 909
+изображений 640×640; каждый экспериментальный batch читает разные файлы из
+`images/`. Данные остаются вне git. Источник принимает путь к отдельному файлу
+для повторяемой нагрузки или к каталогу для потокового чтения набора. Пакетный
+прогон через Compose настраивается так:
+
+```bash
+MTSD_DATA_ROOT=/media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset \
+SOURCE_IMAGE=/mnt/mtsd/images \
+SOURCE_COUNT=100 \
+OTEL_SDK_DISABLED=false \
+docker compose --profile batch run --rm source
+```
+
+Источник читает и кодирует только текущее изображение, ждёт publisher confirm,
+а после NACK повторяет ту же задачу с задержкой; в памяти не накапливается пакет.
+API при отказе публикации удаляет reservation `PUBLISHING` и сразу отвечает 503
+с `Retry-After`. RabbitMQ middleware переносит trace context, а HTTP,
+backpressure wait, inference, DB write и task ID связаны в trace.
+
+Сравнение выполнено 06.11.2026 на одном и том же наборе реальных MTSD20 RGB
+изображений, с inference delay 0.25 s, очередью bounded limit 8 и prefetch 2.
+Для bounded режимов отправлено по 30 уникальных изображений, для unbounded —
+50. Длительность source-публикации измерена от первого scrape до подтверждения
+последней задачи; worker throughput — по интервалу от первой до последней
+фиксации результата. Эти конечные batch averages включают заполнение начального
+буфера: после заполнения bounded-очереди JSONL показывает NACK и ожидание
+источника, а добавление второго worker повышает измеренные source и worker rates.
+Значения p95 рассчитаны по `completed_at - created_at` в PostgreSQL. RSS воркеров
+снят из `process_memory_bytes` в Prometheus с шагом 5 s; RSS источника — из
+ограниченного 512 MiB контейнера. Глубина и память очереди снимались через
+Management API каждые 250 ms.
+
+| Режим | Workers | Ready max / unacked max / limit | Source tasks/s | Worker tasks/s | Worker RSS max | Source RSS max | DB completion p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| bounded, 30 MTSD images | 1 | 8 / 2 / 8 | 2.59 | 1.87 | 705.7 MiB | 61.4 MiB | 5.777 s |
+| bounded, 30 MTSD images | 2 | 6 / 4 / 8 | 3.99 | 3.44 | 705.1 / 737.9 MiB | 61.2 MiB | 4.309 s |
+| unbounded, 50 MTSD images | 1 | 42 / 2 / none | 88.03 | 1.79 | 748.6 MiB | 61.1 MiB | 27.778 s |
+
+Во всех трёх прогонах 100% задач записаны как DONE. При двух workers
+пропускная способность выросла примерно в 1.8 раза, а p95 completion time
+снизился на 25%; unbounded burst опубликовал 50 задач примерно за 0.57 s,
+после чего ready queue достигла 42 при воркере около 1.8 tasks/s. Максимум RSS
+источника остался около 61 MiB для всех batch sizes и не рос вместе с числом
+задач. Динамические измерения сохранены в [JSONL bounded/1 worker](artifacts/hw5/real-bounded-1-worker.jsonl), [JSONL bounded/2 workers](artifacts/hw5/real-bounded-2-workers.jsonl), [JSONL unbounded](artifacts/hw5/real-unbounded-1-worker.jsonl) и [Prometheus worker memory series](artifacts/hw5/worker-memory-prometheus.json).
+
+Для проверки именно установившегося режима выполнен дополнительный прогон на
+120 новых MTSD-изображениях на одном worker и 300 на двух при очереди с лимитом
+8. В устойчивое окно включены интервалы с ready depth не ниже 75% лимита и
+положительным числом завершений, пока источник ещё публикует; завершающий drain
+после публикации всего batch не включён. Source rate считается по разности
+счётчиков подтверждённых публикаций между началом и концом окна, worker rate —
+по разности числа новых уникальных DONE в БД за тот же интервал. p95 вычислен из
+`completed_at - created_at`; отдельный latency JSONL сохраняет каждое сырое
+значение для независимой проверки.
+
+| Режим | DONE | Окно: интервалы / секунды | Source tasks/s | Worker tasks/s | Completion p95 |
+|---|---:|---:|---:|---:|---:|
+| bounded, 1 worker | 120/120 | 48 / 47.8 | 1.968 | 1.968 | 5.241 s |
+| bounded, 2 workers | 300/300 | 28 / 76.6 | 3.421 | 3.408 | 3.821 s |
+
+Разница source/worker rate в установившихся окнах — менее 0.1% на одном worker
+и 0.4% на двух. Добавление второго worker повысило измеренный worker throughput
+на 73% и снизило p95 на 27%. Сырые динамические
+серии и latency:
+[1 worker](artifacts/hw5/real-bounded-steady-1-worker.jsonl),
+[1 worker latency](artifacts/hw5/real-bounded-steady-1-worker.latency.jsonl),
+[2 workers](artifacts/hw5/real-bounded-steady-2-workers-long.jsonl),
+[2 workers latency](artifacts/hw5/real-bounded-steady-2-workers-long.latency.jsonl).
+
+Отдельно проверен перегрузочный alert: воркер штатно остановлен при пустой
+очереди, источник довёл ready depth до 8 и ждал publisher confirm retry; Grafana
+перевела `Task queue above 90% capacity` в `active` после `for: 1m`. После
+повторного старта worker весь batch завершился, 30/30 DONE, без потери задач.
+Этот прогон и его ряды — [JSONL queue alert](artifacts/hw5/real-queue-alert.jsonl).
+Снимок firing-состояния queue alert и RabbitMQ counters сохранён в
+[queue-alert-fired.json](artifacts/hw5/queue-alert-fired.json). Заведомо
+некорректное сообщение отправлено в DLQ; `Dead-letter queue contains messages`
+также реально перешёл в `firing`, событие и trace зафиксированы в
+[dlq-alert-fired.json](artifacts/hw5/dlq-alert-fired.json). После снимка
+подтверждено удалено только это сообщение с тестовым `task_id`; DLQ снова пуста.
+При заполненной очереди source trace содержит 23 span-а ожидания
+`source.backpressure.wait` и отказ publisher confirm; доказательство сохранено
+в [backpressure-trace-proof.json](artifacts/hw5/backpressure-trace-proof.json).
+Для trace-корреляции реальный `POST /api/v1/tasks` завершён как DONE; поиск по
+`task_id` в Loki вернул три связанные записи, а Tempo trace содержит 15 spans
+от HTTP submit до inference и записи БД: [trace proof](artifacts/hw5/trace-proof.json).
+Правило DLQ provisioned; сообщения в DLQ намеренно не оставлялись после
+проверок, чтобы не менять постоянные данные RabbitMQ.
 
 ## Конфигурация
 

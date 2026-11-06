@@ -1,0 +1,19 @@
+{
+  "task_id": "05da660a-71b6-4cc3-a1b6-e2982fb0faf5",
+  "trace_id": "075aff34a6532320d773f6db2777c4fb",
+  "span_count": 75,
+  "source_backpressure_wait_spans": 23,
+  "span_names": [
+    "db.write.result",
+    "default.mtsd.tasks.pending create",
+    "default.mtsd.tasks.pending process",
+    "default.mtsd.tasks.pending publish",
+    "inference",
+    "source.backpressure.wait",
+    "source.batch_task"
+  ],
+  "loki_messages": [
+    "RabbitMQ rejected task publish",
+    "source slowed after broker rejection"
+  ]
+}

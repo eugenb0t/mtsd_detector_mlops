@@ -13,6 +13,10 @@ from mtsd_detector.api import build_api_router
 from mtsd_detector.config import Settings, get_settings
 from mtsd_detector.logging import setup_logging
 from mtsd_detector.middleware import RequestLoggingMiddleware
+from mtsd_detector.observability import (
+    PipelineMetrics,
+    configure_telemetry,
+)
 from mtsd_detector.services.health import create_pool
 from mtsd_detector.services.version import get_app_version
 from mtsd_detector.task_source import TaskSource
@@ -24,6 +28,8 @@ logger = logging.getLogger(__name__)
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     setup_logging(settings.log_level)
+    telemetry = configure_telemetry("mtsd-api", settings.environment)
+    pipeline_metrics = PipelineMetrics("mtsd-api")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -49,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.task_store = store
                 if settings.rabbit.url:
                     source = TaskSource(settings.rabbit, store)
+                    source.metrics = pipeline_metrics
                     await source.start()
                     app.state.task_source = source
                     logger.info(
@@ -64,13 +71,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if settings.rabbit.url:
                     raise
         yield
-        source = getattr(app.state, "task_source", None)
-        if source is not None:
-            await source.close()
-        pool = getattr(app.state, "db_pool", None)
-        if pool is not None:
-            await pool.close()
-            logger.info("database pool closed")
+        logger.info("graceful shutdown started", extra={"component": "api"})
+        try:
+            source = getattr(app.state, "task_source", None)
+            if source is not None:
+                await source.close()
+            pool = getattr(app.state, "db_pool", None)
+            if pool is not None:
+                await pool.close()
+                logger.info("database pool closed")
+        finally:
+            telemetry.shutdown()
+            logger.info("graceful shutdown completed", extra={"component": "api"})
 
     app = FastAPI(
         title="MTSD Detector MLOps",
@@ -78,8 +90,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
-    app.add_middleware(RequestLoggingMiddleware)
+    app.state.telemetry = telemetry
+    app.state.pipeline_metrics = pipeline_metrics
+    app.add_middleware(RequestLoggingMiddleware, metrics=pipeline_metrics)
     app.include_router(build_api_router())
+
+    if telemetry.enabled:
+        from opentelemetry.instrumentation.asyncpg import AsyncPGInstrumentor
+        from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+        AsyncPGInstrumentor().instrument(tracer_provider=telemetry.tracer_provider)
+        FastAPIInstrumentor.instrument_app(
+            app,
+            tracer_provider=telemetry.tracer_provider,
+        )
 
     @app.get("/", include_in_schema=False)
     def root() -> RedirectResponse:

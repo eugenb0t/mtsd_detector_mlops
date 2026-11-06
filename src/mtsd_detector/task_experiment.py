@@ -12,13 +12,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import UTC, datetime
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
 from mtsd_detector.config import Settings, get_settings
 from mtsd_detector.services.health import create_pool
-from mtsd_detector.task_source import TaskSource
+from mtsd_detector.task_source import TaskSource, image_batch
 from mtsd_detector.task_store import TaskStore
 from mtsd_detector.task_types import DetectionTask
 
@@ -74,7 +74,12 @@ async def _db_snapshot(pool: Any, prefix: str) -> dict[str, Any]:
             COUNT(*) FILTER (WHERE status = 'FAILED') AS failed,
             COUNT(*) AS total,
             AVG(EXTRACT(EPOCH FROM (updated_at - created_at)) * 1000)
-                FILTER (WHERE status IN ('DONE', 'FAILED')) AS avg_latency_ms
+                FILTER (WHERE status IN ('DONE', 'FAILED')) AS avg_latency_ms,
+            PERCENTILE_CONT(0.95) WITHIN GROUP (
+                ORDER BY EXTRACT(
+                    EPOCH FROM (COALESCE(completed_at, updated_at) - created_at)
+                ) * 1000
+            ) FILTER (WHERE status IN ('DONE', 'FAILED')) AS p95_latency_ms
         FROM detector_tasks
         WHERE task_id LIKE $1
         """,
@@ -85,7 +90,31 @@ async def _db_snapshot(pool: Any, prefix: str) -> dict[str, Any]:
         "failed": int(row["failed"] or 0),
         "total": int(row["total"] or 0),
         "avg_latency_ms": float(row["avg_latency_ms"] or 0.0),
+        "p95_latency_ms": float(row["p95_latency_ms"] or 0.0),
     }
+
+
+async def _latency_rows(pool: Any, prefix: str) -> list[dict[str, Any]]:
+    rows = await pool.fetch(
+        """
+        SELECT task_id, status,
+            EXTRACT(
+                EPOCH FROM (COALESCE(completed_at, updated_at) - created_at)
+            ) * 1000 AS latency_ms
+        FROM detector_tasks
+        WHERE task_id LIKE $1 AND status IN ('DONE', 'FAILED')
+        ORDER BY task_id
+        """,
+        f"{prefix}%",
+    )
+    return [
+        {
+            "task_id": row["task_id"],
+            "status": row["status"],
+            "latency_ms": round(float(row["latency_ms"]), 3),
+        }
+        for row in rows
+    ]
 
 
 async def run_experiment(
@@ -102,7 +131,6 @@ async def run_experiment(
     """Produce tasks as fast as confirms allow and record dynamics."""
     if settings.rabbit.url is None:
         raise RuntimeError("APP_RABBIT__URL is required for mtsd-experiment")
-    image_base64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
     prefix = f"hw4-{uuid.uuid4().hex[:12]}-"
     started = time.perf_counter()
     pool = await create_pool(
@@ -124,11 +152,9 @@ async def run_experiment(
     async def produce() -> None:
         nonlocal accepted
         try:
-            for index in range(count):
-                task = DetectionTask(
-                    task_id=f"{prefix}{index}",
-                    image_base64=image_base64,
-                    submitted_at=datetime.now(UTC),
+            async for index, batch_task in _enumerate(image_batch(image_path, count)):
+                task = batch_task.model_copy(
+                    update={"task_id": f"{prefix}{index}"},
                 )
                 await source.submit_with_backpressure(task)
                 accepted += 1
@@ -138,6 +164,7 @@ async def run_experiment(
     async def monitor() -> None:
         nonlocal rabbit_memory_baseline
         previous_accepted = 0
+        previous_done = 0
         previous_time = started
         while True:
             now = time.perf_counter()
@@ -155,6 +182,10 @@ async def run_experiment(
             ):
                 rabbit_memory_baseline = queue["rabbit_node_memory"]
             rate = (accepted - previous_accepted) / max(0.001, now - previous_time)
+            worker_rate = (database["done"] - previous_done) / max(
+                0.001,
+                now - previous_time,
+            )
             sample = {
                 "elapsed_s": round(now - started, 3),
                 # RabbitMQ reports `messages` as ready + unacknowledged. The
@@ -174,6 +205,16 @@ async def run_experiment(
                 "consumers": queue["consumers"],
                 "source_accepted_total": accepted,
                 "source_rate_tasks_s": round(rate, 3),
+                "worker_rate_tasks_s": round(worker_rate, 3),
+                "producer_done": producer_done.is_set(),
+                "steady_state": bool(
+                    settings.rabbit.bounded_queue
+                    and not producer_done.is_set()
+                    and queue["messages_ready"] is not None
+                    and queue["messages_ready"]
+                    >= 0.75 * settings.rabbit.queue_max_length
+                    and worker_rate > 0
+                ),
                 "source_rss_mb": round(
                     resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
                     3,
@@ -181,7 +222,11 @@ async def run_experiment(
                 **database,
             }
             samples.append(sample)
-            previous_accepted, previous_time = accepted, now
+            previous_accepted, previous_done, previous_time = (
+                accepted,
+                database["done"],
+                now,
+            )
             if (
                 producer_done.is_set()
                 and database["done"] + database["failed"] >= count
@@ -193,11 +238,28 @@ async def run_experiment(
 
     try:
         await asyncio.gather(produce(), monitor())
+        latencies = await _latency_rows(pool, prefix)
     finally:
         await source.close()
         await pool.close()
 
     final = samples[-1] if samples else {}
+    steady_state_samples = [item for item in samples if item["steady_state"]]
+    if len(steady_state_samples) > 1:
+        steady_duration = (
+            steady_state_samples[-1]["elapsed_s"] - steady_state_samples[0]["elapsed_s"]
+        )
+        steady_source_rate = (
+            steady_state_samples[-1]["source_accepted_total"]
+            - steady_state_samples[0]["source_accepted_total"]
+        ) / steady_duration
+        steady_worker_rate = (
+            steady_state_samples[-1]["done"] - steady_state_samples[0]["done"]
+        ) / steady_duration
+    else:
+        steady_duration = 0.0
+        steady_source_rate = None
+        steady_worker_rate = None
     summary = {
         "mode": "bounded" if settings.rabbit.bounded_queue else "unbounded",
         "queue_name": settings.rabbit.queue_name,
@@ -239,6 +301,16 @@ async def run_experiment(
         "final_done": final.get("done", 0),
         "final_failed": final.get("failed", 0),
         "final_avg_task_latency_ms": final.get("avg_latency_ms", 0.0),
+        "final_p95_task_latency_ms": final.get("p95_latency_ms", 0.0),
+        "steady_state_samples": len(steady_state_samples),
+        "steady_state_queue_threshold_fraction": 0.75,
+        "steady_state_duration_s": round(steady_duration, 3),
+        "steady_state_source_rate_tasks_s": round(steady_source_rate, 3)
+        if steady_source_rate is not None
+        else None,
+        "steady_state_worker_rate_tasks_s": round(steady_worker_rate, 3)
+        if steady_worker_rate is not None
+        else None,
         "observed_consumers": final.get("consumers"),
         "samples": len(samples),
     }
@@ -250,7 +322,21 @@ async def run_experiment(
         json.dumps(summary, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+    output.with_suffix(".latency.jsonl").write_text(
+        "".join(json.dumps(item, sort_keys=True) + "\n" for item in latencies),
+        encoding="utf-8",
+    )
     return summary
+
+
+async def _enumerate(
+    tasks: AsyncIterator[DetectionTask],
+) -> AsyncIterator[tuple[int, DetectionTask]]:
+    """Enumerate a lazy async stream without buffering its items."""
+    index = 0
+    async for task in tasks:
+        yield index, task
+        index += 1
 
 
 def main() -> None:

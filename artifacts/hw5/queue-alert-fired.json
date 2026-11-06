@@ -1,0 +1,31 @@
+{
+  "rule_uid": "mtsd-queue-near-limit",
+  "name": "Task queue above 90% capacity",
+  "state": "firing",
+  "health": "ok",
+  "duration_seconds": 60,
+  "active_at_utc": "2026-11-06T18:12:40Z",
+  "query": "rabbitmq_detailed_queue_messages_ready{queue=\"mtsd.tasks.pending\"} / on(queue) max by(queue) (task_queue_max_length{queue=\"mtsd.tasks.pending\"}) > 0.9",
+  "alert": {
+    "labels": {
+      "alertname": "Task queue above 90% capacity",
+      "grafana_folder": "MLOps",
+      "queue": "mtsd.tasks.pending",
+      "service": "mtsd-worker",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "The ready queue depth has exceeded 90% of the configured x-max-length.",
+      "summary": "RabbitMQ task queue has stayed above 90% of its configured limit."
+    },
+    "state": "Alerting",
+    "activeAt": "2026-11-06T18:12:40Z",
+    "value": "1e+00"
+  },
+  "queue_observation": {
+    "ready": 8,
+    "unacked": 0,
+    "consumers": 0,
+    "x_max_length": 8
+  }
+}

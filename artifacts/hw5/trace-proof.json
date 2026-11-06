@@ -1,0 +1,33 @@
+{
+  "task_id": "0ed576a6-0bd5-4bbe-961b-d298068658e9",
+  "status": "DONE",
+  "attempts": 0,
+  "image_size": [
+    640,
+    640
+  ],
+  "trace_id": "69578f6ab6c995f6dc07959c3be4326e",
+  "loki_messages": [
+    "request completed",
+    "task accepted",
+    "task published"
+  ],
+  "span_count": 15,
+  "span_names": [
+    "POST /api/v1/tasks",
+    "POST /api/v1/tasks http receive",
+    "POST /api/v1/tasks http send",
+    "POST /api/v1/tasks http send",
+    "POST /api/v1/tasks http send",
+    "task.submit",
+    "INSERT",
+    "SELECT",
+    "UPDATE",
+    "SELECT",
+    "default.mtsd.tasks.pending create",
+    "default.mtsd.tasks.pending publish",
+    "default.mtsd.tasks.pending process",
+    "inference",
+    "db.write.result"
+  ]
+}

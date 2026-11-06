@@ -1,0 +1,65 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: mtsd-pipeline
+    folder: MLOps
+    interval: 10s
+    rules:
+      - uid: mtsd-queue-near-limit
+        title: Task queue above 90% capacity
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              expr: 'rabbitmq_detailed_queue_messages_ready{queue="mtsd.tasks.pending"} / on(queue) max by(queue) (task_queue_max_length{queue="mtsd.tasks.pending"}) > 0.9'
+              instant: true
+              range: false
+              refId: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: RabbitMQ task queue has stayed above 90% of its configured limit.
+          description: The ready queue depth has exceeded 90% of the configured x-max-length.
+        labels:
+          severity: warning
+          service: mtsd-worker
+
+      - uid: mtsd-dlq-not-empty
+        title: Dead-letter queue contains messages
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              expr: 'rabbitmq_detailed_queue_messages_ready{queue="mtsd.tasks.dlq"} > 0'
+              instant: true
+              range: false
+              refId: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: The task dead-letter queue is not empty.
+          description: Inspect the DLQ message and follow its task_id in Loki and Tempo.
+        labels:
+          severity: warning
+          service: mtsd-worker

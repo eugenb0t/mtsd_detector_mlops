@@ -5,14 +5,22 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import time
+from datetime import UTC, datetime
 from typing import Any
 
 from aiormq.exceptions import DeliveryError
 from faststream import FastStream
 from faststream.middlewares.acknowledgement.config import AckPolicy
 from faststream.rabbit import RabbitBroker, RabbitMessage
+from faststream.rabbit.opentelemetry import RabbitTelemetryMiddleware
+from opentelemetry import metrics as otel_metrics
+from opentelemetry import trace
+from opentelemetry.trace import Status, StatusCode
 
 from mtsd_detector.config import Settings, get_settings
+from mtsd_detector.logging import bind_task_id, reset_task_id, setup_logging
+from mtsd_detector.observability import PipelineMetrics, configure_telemetry
 from mtsd_detector.services.health import create_pool
 from mtsd_detector.services.model import LoadedModel, load_registry_model
 from mtsd_detector.task_source import PublishRejected
@@ -24,6 +32,7 @@ from mtsd_detector.task_types import (
 )
 
 logger = logging.getLogger(__name__)
+tracer = trace.get_tracer("mtsd_detector.task_worker")
 
 
 class PrefetchRabbitBroker(RabbitBroker):
@@ -51,11 +60,13 @@ class WorkerRuntime:
         store: TaskStore | None = None,
         model: LoadedModel | None = None,
         publisher: Any = None,
+        metrics: PipelineMetrics | None = None,
     ) -> None:
         self.settings = settings
         self.store = store
         self.model = model
         self.publisher = publisher
+        self.metrics = metrics or PipelineMetrics()
         self.semaphore = asyncio.Semaphore(settings.rabbit.worker_concurrency)
         self.pool: Any = None
 
@@ -84,6 +95,8 @@ class WorkerRuntime:
             "worker initialized",
             extra={
                 "model_uri": self.model.model_uri,
+                "model_alias": self.settings.mlflow.model_alias,
+                "model_version": self.model.model_version,
                 "queue": self.settings.rabbit.queue_max_length,
                 "prefetch_count": self.settings.rabbit.prefetch_count,
                 "worker_concurrency": self.settings.rabbit.worker_concurrency,
@@ -91,9 +104,11 @@ class WorkerRuntime:
         )
 
     async def close(self) -> None:
+        logger.info("graceful shutdown started", extra={"component": "worker"})
         if self.pool is not None:
             await self.pool.close()
             self.pool = None
+        logger.info("graceful shutdown completed", extra={"component": "worker"})
 
     async def handle(
         self,
@@ -101,61 +116,152 @@ class WorkerRuntime:
         message: RabbitMessage,
     ) -> None:
         """Process once, persist before ACK, or route after bounded retries."""
-        async with self.semaphore:
-            attempt = int(message.headers.get("x-retry-count", 0))
-            task_id = str(raw_payload.get("task_id", message.message_id))
-            try:
-                task = DetectionTask.model_validate(raw_payload)
-            except Exception as error:
-                await self._dead_letter(
-                    raw_payload,
-                    message,
-                    task_id=task_id,
-                    error=f"invalid task: {error}",
-                    attempt=attempt,
-                )
-                return
+        headers = message.headers or {}
+        attempt = int(headers.get("x-retry-count", 0))
+        task_id = str(
+            raw_payload.get("task_id", headers.get("task_id", message.message_id)),
+        )
+        task_started_at = time.perf_counter()
+        task_submitted_at = None
+        token = bind_task_id(task_id)
+        self.metrics.task_started()
+        outcome = "error"
+        process_span = trace.get_current_span()
+        if process_span.is_recording():
+            process_span.set_attribute("task.id", task_id)
+            process_span.set_attribute("task.attempt", attempt + 1)
+        if attempt > 0:
+            self.metrics.redelivered()
+        try:
+            async with self.semaphore:
+                try:
+                    task = DetectionTask.model_validate(raw_payload)
+                    task_submitted_at = task.submitted_at
+                except Exception as error:
+                    logger.error(
+                        "invalid task payload; moving to DLQ",
+                        extra={
+                            "task_id": task_id,
+                            "attempt": attempt + 1,
+                            "error_type": type(error).__name__,
+                        },
+                    )
+                    await self._dead_letter(
+                        raw_payload,
+                        message,
+                        task_id=task_id,
+                        error=f"invalid task: {type(error).__name__}",
+                        attempt=attempt,
+                    )
+                    outcome = "dlq"
+                    return
 
-            assert self.store is not None
-            existing = await self.store.get(task.task_id)
-            if existing is not None and existing.status.value == "DONE":
-                # Redelivery after a worker crash is harmless: the durable
-                # result wins and no second result row can be created.
-                await message.ack()
-                return
+                assert self.store is not None
+                existing = await self.store.get(task.task_id)
+                if existing is not None and existing.status.value == "DONE":
+                    await message.ack()
+                    # This delivery was completed previously. Keep it out of
+                    # successful-task and end-to-end completion metrics.
+                    outcome = "duplicate"
+                    return
 
-            await self.store.mark_processing(task.task_id, attempt)
-            try:
-                if self.settings.rabbit.inference_delay_s:
-                    await asyncio.sleep(self.settings.rabbit.inference_delay_s)
-                assert self.model is not None
-                inference_result = await self.model.detect_async(
-                    _decode_image(task.image_base64),
-                    task.confidence,
-                    task.iou_threshold,
-                    task.max_detections,
+                await self.store.mark_processing(task.task_id, attempt)
+                try:
+                    if self.settings.rabbit.inference_delay_s:
+                        await asyncio.sleep(self.settings.rabbit.inference_delay_s)
+                    assert self.model is not None
+                    inference_started = time.perf_counter()
+                    with tracer.start_as_current_span(
+                        "inference",
+                    ) as inference_span:
+                        inference_span.set_attribute(
+                            "model.alias",
+                            self.settings.mlflow.model_alias,
+                        )
+                        inference_span.set_attribute(
+                            "model.version",
+                            getattr(self.model, "model_version", None) or "unknown",
+                        )
+                        inference_span.set_attribute("task.id", task.task_id)
+                        try:
+                            inference_result = await self.model.detect_async(
+                                _decode_image(task.image_base64),
+                                task.confidence,
+                                task.iou_threshold,
+                                task.max_detections,
+                            )
+                        except Exception as error:
+                            inference_span.record_exception(error)
+                            inference_span.set_status(
+                                Status(StatusCode.ERROR, str(error)[:200]),
+                            )
+                            raise
+                    self.metrics.inference_finished(
+                        time.perf_counter() - inference_started,
+                    )
+                    if isinstance(inference_result, dict):
+                        result = inference_result
+                    else:
+                        detections, image_size, inference_ms = inference_result
+                        result = {
+                            "detections": detections,
+                            "image_width": image_size[0],
+                            "image_height": image_size[1],
+                            "inference_ms": inference_ms,
+                        }
+                    with tracer.start_as_current_span("db.write.result") as db_span:
+                        db_span.set_attribute("task.id", task.task_id)
+                        await self.store.complete(task, result, attempt)
+                    await message.ack()
+                    outcome = "ok"
+                except Exception as error:
+                    process_span = trace.get_current_span()
+                    process_span.record_exception(error)
+                    process_span.set_status(
+                        Status(StatusCode.ERROR, str(error)[:200]),
+                    )
+                    logger.exception(
+                        "task processing failed",
+                        extra={
+                            "task_id": task.task_id,
+                            "attempt": attempt + 1,
+                            "error_type": type(error).__name__,
+                        },
+                    )
+                    sent_to_dlq = await self._handle_failure(
+                        task,
+                        raw_payload,
+                        message,
+                        error,
+                        attempt,
+                    )
+                    outcome = "dlq" if sent_to_dlq else "error"
+        finally:
+            self.metrics.task_finished(
+                outcome,
+                time.perf_counter() - task_started_at,
+                None
+                if task_submitted_at is None
+                else max(
+                    0.0,
+                    (datetime.now(UTC) - task_submitted_at).total_seconds(),
+                ),
+            )
+            if outcome == "ok":
+                logger.info(
+                    "task processing completed",
+                    extra={
+                        "task_id": task_id,
+                        "attempt": attempt + 1,
+                        "result": "DONE",
+                    },
                 )
-                if isinstance(inference_result, dict):
-                    result = inference_result
-                else:
-                    # Keep the worker usable with small test doubles that
-                    # return the pre-existing detector tuple contract.
-                    detections, image_size, inference_ms = inference_result
-                    result = {
-                        "detections": detections,
-                        "image_width": image_size[0],
-                        "image_height": image_size[1],
-                        "inference_ms": inference_ms,
-                    }
-                await self.store.complete(
-                    task,
-                    result,
-                    attempt,
+            elif outcome == "dlq":
+                logger.error(
+                    "task processing dead-lettered",
+                    extra={"task_id": task_id, "attempt": attempt + 1},
                 )
-                # ACK is deliberately after the durable result write.
-                await message.ack()
-            except Exception as error:
-                await self._handle_failure(task, raw_payload, message, error, attempt)
+            reset_task_id(token)
 
     async def _handle_failure(
         self,
@@ -164,7 +270,7 @@ class WorkerRuntime:
         message: RabbitMessage,
         error: Exception,
         attempt: int,
-    ) -> None:
+    ) -> bool:
         if attempt < self.settings.rabbit.max_retries:
             for handoff_attempt in range(self.settings.rabbit.max_retries + 1):
                 if self.settings.rabbit.retry_backoff_s:
@@ -180,11 +286,14 @@ class WorkerRuntime:
                             name=self.settings.rabbit.queue_name,
                             bounded=self.settings.rabbit.bounded_queue,
                         ),
-                        headers={"x-retry-count": attempt + 1},
+                        headers={
+                            "x-retry-count": attempt + 1,
+                            "task_id": task.task_id,
+                        },
                         message_id=task.task_id,
                     )
                     await message.ack()
-                    return
+                    return False
                 except PublishRejected as publish_error:
                     logger.warning(
                         "retry publish rejected",
@@ -205,7 +314,7 @@ class WorkerRuntime:
                             attempt=attempt,
                             task=task,
                         )
-                        return
+                        return True
         await self._dead_letter(
             raw_payload,
             message,
@@ -214,6 +323,7 @@ class WorkerRuntime:
             attempt=attempt,
             task=task,
         )
+        return True
 
     async def _dead_letter(
         self,
@@ -228,13 +338,25 @@ class WorkerRuntime:
         await self._publish_confirmed(
             raw_payload,
             queue=dead_letter_queue(),
-            headers={"x-error": error[:1000], "x-retry-count": attempt},
+            headers={
+                "x-error": error[:1000],
+                "x-retry-count": attempt,
+                "task_id": task_id,
+            },
             message_id=task_id,
         )
         if task is not None and self.store is not None:
             await self.store.fail(task, error, attempt)
         # The DLQ copy is durable before the source delivery is acknowledged.
         await message.ack()
+        logger.error(
+            "task moved to dead-letter queue",
+            extra={
+                "task_id": task_id,
+                "attempt": attempt + 1,
+                "queue": "mtsd.tasks.dlq",
+            },
+        )
 
     async def _publish_confirmed(
         self,
@@ -274,6 +396,7 @@ def build_worker(
     store: TaskStore | None = None,
     model: LoadedModel | None = None,
     broker: RabbitBroker | None = None,
+    metrics: PipelineMetrics | None = None,
 ) -> tuple[FastStream, WorkerRuntime]:
     """Build a FastStream application, also convenient for TestRabbitBroker."""
     if settings.rabbit.prefetch_count != settings.rabbit.worker_concurrency:
@@ -288,8 +411,14 @@ def build_worker(
             settings.rabbit.url,
             graceful_timeout=settings.rabbit.graceful_timeout_s,
             prefetch_count=settings.rabbit.prefetch_count,
+            middlewares=(
+                RabbitTelemetryMiddleware(
+                    tracer_provider=trace.get_tracer_provider(),
+                    meter_provider=otel_metrics.get_meter_provider(),
+                ),
+            ),
         )
-    runtime = WorkerRuntime(settings, store=store, model=model)
+    runtime = WorkerRuntime(settings, store=store, model=model, metrics=metrics)
     # Also set this eagerly for TestRabbitBroker, which starts subscribers
     # without executing FastStream application hooks.
     runtime.publisher = broker
@@ -330,7 +459,19 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log-level", default=None)
-    parser.parse_args()
+    args = parser.parse_args()
     settings = get_settings()
-    app, _ = build_worker(settings)
-    asyncio.run(app.run())
+    setup_logging(args.log_level or settings.log_level)
+    telemetry = configure_telemetry("mtsd-worker", settings.environment)
+    app, _ = build_worker(
+        settings,
+        metrics=PipelineMetrics("mtsd-worker"),
+    )
+
+    async def run() -> None:
+        try:
+            await app.run()
+        finally:
+            telemetry.shutdown()
+
+    asyncio.run(run())

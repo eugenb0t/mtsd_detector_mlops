@@ -1,0 +1,21 @@
+{
+  "final_avg_task_latency_ms": 3207.4119333333333,
+  "final_done": 30,
+  "final_failed": 0,
+  "max_queue_depth": 6,
+  "max_queue_memory_bytes": 144152,
+  "max_queue_total_messages": 10,
+  "max_queue_unacknowledged": 4,
+  "max_rabbit_node_memory_bytes": 178028544,
+  "max_rabbit_node_memory_delta_bytes": 4096,
+  "max_source_rss_mb": 61.176,
+  "mode": "bounded",
+  "observed_consumers": 2,
+  "prefetch_count": 2,
+  "queue_limit": 8,
+  "queue_name": "mtsd.tasks.pending",
+  "samples": 40,
+  "tasks_accepted": 30,
+  "tasks_requested": 30,
+  "worker_concurrency_per_process": 2
+}

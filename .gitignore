@@ -38,6 +38,7 @@ Thumbs.db
 
 # Docker
 *.log
+/observability/healthcheck
 
 # ML / MTSD artifacts (never commit)
 *.pt

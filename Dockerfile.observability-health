@@ -1,0 +1,7 @@
+ARG BASE_IMAGE=grafana/tempo:2.8.2
+
+FROM ${BASE_IMAGE}
+
+# Tempo and the OpenTelemetry Collector are distroless. Add a static HTTP probe
+# without changing the upstream service binaries or their runtime configuration.
+COPY observability/healthcheck /healthcheck

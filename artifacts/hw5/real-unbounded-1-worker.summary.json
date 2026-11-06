@@ -1,0 +1,21 @@
+{
+  "final_avg_task_latency_ms": 15887.24124,
+  "final_done": 50,
+  "final_failed": 0,
+  "max_queue_depth": 42,
+  "max_queue_memory_bytes": 197760,
+  "max_queue_total_messages": 44,
+  "max_queue_unacknowledged": 2,
+  "max_rabbit_node_memory_bytes": 182046720,
+  "max_rabbit_node_memory_delta_bytes": 3923968,
+  "max_source_rss_mb": 61.102,
+  "mode": "unbounded",
+  "observed_consumers": 1,
+  "prefetch_count": 2,
+  "queue_limit": null,
+  "queue_name": "hw5.tasks.unbounded",
+  "samples": 114,
+  "tasks_accepted": 50,
+  "tasks_requested": 50,
+  "worker_concurrency_per_process": 2
+}

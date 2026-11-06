@@ -93,15 +93,15 @@ backpressure: внешний клиент нельзя замедлить вну
 ```bash
 docker compose up -d postgres mlflow rabbitmq
 uv run mlflow-detector --tracking-uri http://127.0.0.1:5000 \
-  --prepared-root /media/eugene/data21/mtsd/prepared_mtsd20 \
-  --images-root /media/eugene/data21/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images \
+  --prepared-root /media/eugene/data23/mtsd/prepared_mtsd20 \
+  --images-root /media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images \
   --max-images 128
 ```
 
 Запуск API и одного worker:
 
 ```bash
-docker compose --profile prod --profile hw4 up --build -d --scale worker=1
+docker compose up --build -d --scale worker=1
 ```
 
 API принимает `POST /api/v1/tasks` и возвращает `202` с `task_id`. Старый
@@ -114,7 +114,7 @@ Batch source не копит задачи в RAM:
 APP_RABBIT__URL=amqp://guest:guest@127.0.0.1:5672/ \
 APP_DATABASE__URL=postgresql://mtsd:mtsd@127.0.0.1:5433/mtsd \
 uv run mtsd-source \
-  --image /media/eugene/data21/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images/mAU-BrDS6uvsqWDAaQKBGQ.jpg \
+  --image /media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images \
   --count 100
 ```
 
@@ -127,7 +127,7 @@ uv run mtsd-source \
 APP_RABBIT__URL=amqp://guest:guest@127.0.0.1:5672/ \
 APP_DATABASE__URL=postgresql://mtsd:mtsd@127.0.0.1:5433/mtsd \
 uv run mtsd-experiment \
-  --image /media/eugene/data21/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images/mAU-BrDS6uvsqWDAaQKBGQ.jpg \
+  --image /media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images \
   --count 100 \
   --output artifacts/hw4/bounded-1-worker.jsonl
 ```
@@ -144,14 +144,14 @@ consumer-ов, скорость подтверждённых публикаци�
 ```bash
 APP_RABBIT__QUEUE_NAME=mtsd.tasks.unbounded \
 APP_RABBIT__BOUNDED_QUEUE=false \
-docker compose --profile hw4 up --build -d --scale worker=1
+docker compose up --build -d --scale worker=1
 
 APP_RABBIT__QUEUE_NAME=mtsd.tasks.unbounded \
 APP_RABBIT__BOUNDED_QUEUE=false \
 APP_RABBIT__URL=amqp://guest:guest@127.0.0.1:5672/ \
 APP_DATABASE__URL=postgresql://mtsd:mtsd@127.0.0.1:5433/mtsd \
 uv run mtsd-experiment \
-  --image /media/eugene/data21/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images/mAU-BrDS6uvsqWDAaQKBGQ.jpg \
+  --image /media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images \
   --count 100 \
   --output artifacts/hw4/unbounded-1-worker.jsonl
 ```
@@ -160,7 +160,7 @@ uv run mtsd-experiment \
 worker-процессами:
 
 ```bash
-docker compose --profile hw4 up -d --scale worker=2
+docker compose up -d --scale worker=2
 uv run mtsd-experiment --image /path/to/image.jpg --count 100 \
   --output artifacts/hw4/bounded-2-workers.jsonl
 ```
@@ -233,14 +233,14 @@ ready-часть на 8 и заставил source ждать подтвержд
 `sigterm` отправляет сигнал одному из worker-контейнеров во время batch.
 
 ```bash
-IMAGE=/media/eugene/data21/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images/mAU-BrDS6uvsqWDAaQKBGQ.jpg
+IMAGE=/media/eugene/data23/mtsd/runs/parallel_b0_b1/kaggle_stage/dataset/images/mAU-BrDS6uvsqWDAaQKBGQ.jpg
 export APP_DATABASE__URL=postgresql://mtsd:mtsd@127.0.0.1:5433/mtsd
 export APP_RABBIT__URL=amqp://guest:guest@127.0.0.1:5672/
 uv run mtsd-protection-demo api-burst --count 30 --image "$IMAGE" \
   --report artifacts/hw4/api-overload.json
 uv run mtsd-protection-demo poison --report artifacts/hw4/poison-dlq.json
 APP_RABBIT__INFERENCE_DELAY_S=10 \
-docker compose --profile hw4 up -d --scale worker=1
+docker compose up -d --scale worker=1
 uv run mtsd-protection-demo sigterm --count 2 --image "$IMAGE" \
   --output artifacts/hw4/graceful-sigterm.jsonl \
   --report artifacts/hw4/graceful-sigterm-demo.json

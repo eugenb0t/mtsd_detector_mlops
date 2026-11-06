@@ -9,6 +9,11 @@ volumes:
   mlflow_postgres_data:
   mlflow_artifacts:
   rabbitmq_data:
+  loki_data:
+  tempo_data:
+  prometheus_data:
+  grafana_data:
+  alloy_data:
 
 x-logging: &default-logging
   driver: json-file
@@ -118,6 +123,11 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+      - "15692:15692"
+    command:
+      - sh
+      - -c
+      - rabbitmq-plugins enable --offline rabbitmq_prometheus && exec rabbitmq-server
     networks:
       - mtsd_net
     healthcheck:
@@ -133,7 +143,6 @@ services:
     mem_reservation: 128m
 
   app:
-    profiles: ["prod"]
     build:
       context: .
       dockerfile: Dockerfile
@@ -164,6 +173,18 @@ services:
       APP_RABBIT__WORKER_CONCURRENCY: ${APP_RABBIT__WORKER_CONCURRENCY:-2}
       APP_RABBIT__MAX_RETRIES: ${APP_RABBIT__MAX_RETRIES:-2}
       APP_RABBIT__INFERENCE_DELAY_S: ${APP_RABBIT__INFERENCE_DELAY_S:-0.25}
+      OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
+      OTEL_SERVICE_NAME: mtsd-api
+      OTEL_SERVICE_VERSION: ${OTEL_SERVICE_VERSION:-0.1.2}
+      OTEL_DEPLOYMENT_ENVIRONMENT: ${APP_ENVIRONMENT:-development}
+      OTEL_SERVICE_INSTANCE_ID: ${OTEL_SERVICE_INSTANCE_ID:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_EXPORTER_OTLP_INSECURE: ${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      OTEL_EXPORTER_OTLP_TIMEOUT: ${OTEL_EXPORTER_OTLP_TIMEOUT:-3}
+      OTEL_METRIC_EXPORT_INTERVAL: ${OTEL_METRIC_EXPORT_INTERVAL:-5000}
+      OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_always_on}
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1.0}
     volumes:
       - ./config.yaml:/app/config.yaml:ro
     ports:
@@ -195,7 +216,6 @@ services:
           memory: 128M
 
   worker:
-    profiles: ["hw4"]
     build:
       context: .
       dockerfile: Dockerfile
@@ -210,7 +230,7 @@ services:
     command: ["mtsd-worker"]
     environment:
       APP_DATABASE__URL: ${APP_DATABASE__URL:-postgresql://mtsd:mtsd@postgres:5432/mtsd}
-      APP_ENVIRONMENT: production
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
       APP_LOG_LEVEL: ${APP_LOG_LEVEL:-INFO}
       APP_MLFLOW__TRACKING_URI: ${APP_MLFLOW__TRACKING_URI:-http://mlflow:5000}
       APP_MLFLOW__MODEL_NAME: ${APP_MLFLOW__MODEL_NAME:-mtsd20-detector}
@@ -223,6 +243,18 @@ services:
       APP_RABBIT__WORKER_CONCURRENCY: ${APP_RABBIT__WORKER_CONCURRENCY:-2}
       APP_RABBIT__MAX_RETRIES: ${APP_RABBIT__MAX_RETRIES:-2}
       APP_RABBIT__INFERENCE_DELAY_S: ${APP_RABBIT__INFERENCE_DELAY_S:-0.25}
+      OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
+      OTEL_SERVICE_NAME: mtsd-worker
+      OTEL_SERVICE_VERSION: ${OTEL_SERVICE_VERSION:-0.1.2}
+      OTEL_DEPLOYMENT_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
+      OTEL_SERVICE_INSTANCE_ID: ${OTEL_SERVICE_INSTANCE_ID:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_EXPORTER_OTLP_INSECURE: ${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      OTEL_EXPORTER_OTLP_TIMEOUT: ${OTEL_EXPORTER_OTLP_TIMEOUT:-3}
+      OTEL_METRIC_EXPORT_INTERVAL: ${OTEL_METRIC_EXPORT_INTERVAL:-5000}
+      OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_always_on}
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1.0}
     volumes:
       - ./config.yaml:/app/config.yaml:ro
     networks:
@@ -230,13 +262,242 @@ services:
     logging: *default-logging
     restart: unless-stopped
     cpus: 1.0
-    mem_limit: 512m
+    mem_limit: 1g
     mem_reservation: 128m
     deploy:
       resources:
         limits:
           cpus: "1.0"
-          memory: 512M
+          memory: 1024M
         reservations:
           cpus: "0.25"
           memory: 128M
+
+  source:
+    profiles: ["batch"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mtsd-detector:local
+    command:
+      - sh
+      - -c
+      - exec mtsd-source --image "$${SOURCE_IMAGE}" --count "$${SOURCE_COUNT:-100}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      APP_DATABASE__URL: ${APP_DATABASE__URL:-postgresql://mtsd:mtsd@postgres:5432/mtsd}
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-INFO}
+      APP_RABBIT__URL: ${APP_RABBIT__URL:-amqp://guest:guest@rabbitmq:5672/}
+      APP_RABBIT__QUEUE_NAME: ${APP_RABBIT__QUEUE_NAME:-mtsd.tasks.pending}
+      APP_RABBIT__BOUNDED_QUEUE: ${APP_RABBIT__BOUNDED_QUEUE:-true}
+      APP_RABBIT__QUEUE_MAX_LENGTH: ${APP_RABBIT__QUEUE_MAX_LENGTH:-8}
+      APP_RABBIT__PREFETCH_COUNT: ${APP_RABBIT__PREFETCH_COUNT:-2}
+      APP_RABBIT__WORKER_CONCURRENCY: ${APP_RABBIT__WORKER_CONCURRENCY:-2}
+      APP_RABBIT__RETRY_AFTER_S: ${APP_RABBIT__RETRY_AFTER_S:-1}
+      APP_RABBIT__INFERENCE_DELAY_S: ${APP_RABBIT__INFERENCE_DELAY_S:-0.25}
+      OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
+      OTEL_SERVICE_NAME: mtsd-source
+      OTEL_SERVICE_VERSION: ${OTEL_SERVICE_VERSION:-0.1.2}
+      OTEL_DEPLOYMENT_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
+      OTEL_SERVICE_INSTANCE_ID: ${OTEL_SERVICE_INSTANCE_ID:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_EXPORTER_OTLP_INSECURE: ${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      OTEL_EXPORTER_OTLP_TIMEOUT: ${OTEL_EXPORTER_OTLP_TIMEOUT:-3}
+      OTEL_METRIC_EXPORT_INTERVAL: ${OTEL_METRIC_EXPORT_INTERVAL:-5000}
+      OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_always_on}
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1.0}
+      SOURCE_IMAGE: ${SOURCE_IMAGE:-/mnt/mtsd/image.jpg}
+      SOURCE_COUNT: ${SOURCE_COUNT:-100}
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ${MTSD_DATA_ROOT:-/tmp}:/mnt/mtsd:ro
+    networks:
+      - mtsd_net
+    logging: *default-logging
+    mem_limit: 512m
+
+  socket-proxy:
+    profiles: ["logs", "observability"]
+    image: tecnativa/docker-socket-proxy:0.3.0
+    environment:
+      CONTAINERS: 1
+      EVENTS: 1
+      INFO: 1
+      LOGS: 1
+      NETWORKS: 1
+      PING: 1
+      VERSION: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - mtsd_net
+    restart: unless-stopped
+    mem_limit: 64m
+
+  loki:
+    profiles: ["logs", "observability"]
+    image: grafana/loki:3.5.5
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./observability/loki.yaml:/etc/loki/config.yaml:ro
+      - loki_data:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    networks:
+      - mtsd_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:3100/ready >/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 256m
+
+  alloy:
+    profiles: ["logs", "observability"]
+    image: grafana/alloy:v1.10.2
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    depends_on:
+      loki:
+        condition: service_healthy
+      socket-proxy:
+        condition: service_started
+    environment:
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
+    volumes:
+      - ./observability/alloy.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+    networks:
+      - mtsd_net
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/12345 &&
+          printf 'GET /-/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          IFS= read -r -t 2 status <&3 && [[ "$$status" == *200* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    mem_limit: 128m
+
+  tempo:
+    # Metrics-only profile still needs Tempo because the shared Collector
+    # exports both its traces and metrics pipelines.
+    profiles: ["traces", "metrics", "observability"]
+    image: grafana/tempo:2.8.2-healthcheck
+    build:
+      context: .
+      dockerfile: Dockerfile.observability-health
+      args:
+        BASE_IMAGE: grafana/tempo:2.8.2
+    command: ["-config.file=/etc/tempo/config.yaml"]
+    volumes:
+      - ./observability/tempo.yaml:/etc/tempo/config.yaml:ro
+      - tempo_data:/var/tempo
+    ports:
+      - "127.0.0.1:3200:3200"
+    networks:
+      - mtsd_net
+    healthcheck:
+      test:
+        ["CMD", "/healthcheck", "http://127.0.0.1:3200/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 256m
+
+  otel-collector:
+    profiles: ["traces", "metrics", "observability"]
+    image: otel/opentelemetry-collector-contrib:0.137.0-healthcheck
+    build:
+      context: .
+      dockerfile: Dockerfile.observability-health
+      args:
+        BASE_IMAGE: otel/opentelemetry-collector-contrib:0.137.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    depends_on:
+      - tempo
+    volumes:
+      - ./observability/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    networks:
+      - mtsd_net
+    healthcheck:
+      test:
+        ["CMD", "/healthcheck", "http://127.0.0.1:13133/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+    mem_limit: 128m
+
+  prometheus:
+    profiles: ["metrics", "observability"]
+    image: prom/prometheus:v3.7.2
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=3d
+      - --storage.tsdb.retention.size=512MB
+      - --web.enable-lifecycle
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - mtsd_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:9090/-/healthy >/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 256m
+
+  grafana:
+    profiles: ["observability"]
+    image: grafana/grafana:12.2.1
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-dev-only-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    depends_on:
+      loki:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
+      prometheus:
+        condition: service_healthy
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      - mtsd_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:3000/api/health >/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 256m

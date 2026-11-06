@@ -1,0 +1,58 @@
+discovery.docker "mtsd" {
+  host             = "http://socket-proxy:2375"
+  refresh_interval = "1s"
+}
+
+discovery.relabel "mtsd" {
+  targets = discovery.docker.mtsd.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = "mtsd-detector"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    target_label = "env"
+    replacement  = env("APP_ENVIRONMENT")
+  }
+}
+
+loki.source.docker "mtsd" {
+  host             = "http://socket-proxy:2375"
+  targets          = discovery.docker.mtsd.targets
+  relabel_rules    = discovery.relabel.mtsd.rules
+  refresh_interval = "1s"
+  forward_to       = [loki.process.json.receiver]
+}
+
+loki.process "json" {
+  stage.json {
+    expressions = { level = "level", app_service = "service" }
+  }
+
+  stage.labels {
+    values = { level = "level", service = "app_service" }
+  }
+
+  stage.label_keep {
+    values = ["service", "level", "env"]
+  }
+
+  stage.label_drop {
+    values = ["service_name", "detected_level"]
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

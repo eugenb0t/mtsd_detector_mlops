@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+import logging
 
+from fastapi import APIRouter, HTTPException, Request, Response, status
+from opentelemetry import trace
+from opentelemetry.trace import Status, StatusCode
+
+from mtsd_detector.logging import bind_task_id, reset_task_id
 from mtsd_detector.task_source import PublishRejected, TaskSource
 from mtsd_detector.task_store import TaskStore
 from mtsd_detector.task_types import TaskAccepted, TaskResult, TaskSubmission
 
+logger = logging.getLogger(__name__)
+tracer = trace.get_tracer("mtsd_detector.api.tasks")
 router = APIRouter(prefix="/api/v1", tags=["tasks"])
 legacy_router = APIRouter(tags=["tasks"])
 
@@ -37,23 +44,50 @@ async def submit_task(
             headers={"Retry-After": "1"},
         )
     task = payload.to_task()
+    request.state.task_id = task.task_id
+    token = bind_task_id(task.task_id)
     try:
-        accepted = await source.submit(task)
-    except PublishRejected as error:
-        retry_after = str(source.settings.effective_retry_after_s)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="task queue is full; retry later",
-            headers={"Retry-After": retry_after},
-        ) from error
-    except Exception as error:
-        retry_after = str(source.settings.effective_retry_after_s)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="task broker is unavailable; retry later",
-            headers={"Retry-After": retry_after},
-        ) from error
-    return accepted
+        with tracer.start_as_current_span("task.submit") as span:
+            span.set_attribute("task.id", task.task_id)
+            try:
+                accepted = await source.submit(task)
+            except PublishRejected as error:
+                span.record_exception(error)
+                span.set_status(
+                    Status(StatusCode.ERROR, "RabbitMQ rejected publish"),
+                )
+                retry_after = str(source.settings.effective_retry_after_s)
+                logger.warning(
+                    "task rejected because the broker queue is full",
+                    extra={"task_id": task.task_id, "status_code": 503},
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="task queue is full; retry later",
+                    headers={"Retry-After": retry_after},
+                ) from error
+            except Exception as error:
+                span.record_exception(error)
+                span.set_status(
+                    Status(StatusCode.ERROR, "task broker is unavailable"),
+                )
+                retry_after = str(source.settings.effective_retry_after_s)
+                logger.exception(
+                    "task submission failed",
+                    extra={
+                        "task_id": task.task_id,
+                        "error_type": type(error).__name__,
+                    },
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="task broker is unavailable; retry later",
+                    headers={"Retry-After": retry_after},
+                ) from error
+        logger.info("task accepted", extra={"task_id": task.task_id})
+        return accepted
+    finally:
+        reset_task_id(token)
 
 
 @router.get("/tasks/{task_id}", response_model=TaskResult)

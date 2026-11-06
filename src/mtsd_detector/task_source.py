@@ -6,16 +6,21 @@ import argparse
 import asyncio
 import base64
 import logging
+import time
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from aiormq.exceptions import DeliveryError
 from faststream.rabbit import RabbitBroker
+from faststream.rabbit.opentelemetry import RabbitTelemetryMiddleware
+from opentelemetry import trace
 from pamqp import commands
 
 from mtsd_detector.config import RabbitSettings, Settings, get_settings
+from mtsd_detector.logging import bind_task_id, reset_task_id
 from mtsd_detector.task_store import TaskStore
 from mtsd_detector.task_types import (
     DetectionTask,
@@ -26,6 +31,7 @@ from mtsd_detector.task_types import (
 )
 
 logger = logging.getLogger(__name__)
+tracer = trace.get_tracer("mtsd_detector.task_source")
 
 
 class PublishRejected(RuntimeError):
@@ -40,9 +46,11 @@ class TaskSource:
         settings: RabbitSettings,
         store: TaskStore,
         broker: RabbitBroker | None = None,
+        metrics: Any = None,
     ) -> None:
         self.settings = settings
         self.store = store
+        self.metrics = metrics
         self.queue = task_queue(
             max_length=settings.queue_max_length,
             name=settings.queue_name,
@@ -51,6 +59,11 @@ class TaskSource:
         self.broker = broker or RabbitBroker(
             settings.url,
             graceful_timeout=settings.graceful_timeout_s,
+            middlewares=(
+                RabbitTelemetryMiddleware(
+                    tracer_provider=trace.get_tracer_provider(),
+                ),
+            ),
         )
         self._started = False
 
@@ -78,6 +91,7 @@ class TaskSource:
                 raise RuntimeError("idempotency reservation disappeared")
             return self._accepted(existing)
 
+        token = bind_task_id(task.task_id)
         try:
             confirmation = await self.broker.publish(
                 message=task.model_dump(mode="json"),
@@ -85,7 +99,7 @@ class TaskSource:
                 mandatory=True,
                 persist=True,
                 message_id=task.task_id,
-                headers={"x-retry-count": 0},
+                headers={"x-retry-count": 0, "task_id": task.task_id},
                 timeout=self.settings.publish_confirm_timeout_s,
             )
             if not isinstance(confirmation, commands.Basic.Ack):
@@ -93,8 +107,19 @@ class TaskSource:
                     f"RabbitMQ did not confirm task {task.task_id}: {confirmation!r}",
                 )
             await self.store.mark_pending(task.task_id)
+            if self.metrics is not None:
+                self.metrics.published()
+            logger.info("task published", extra={"task_id": task.task_id})
         except (PublishRejected, DeliveryError) as error:
             await self.store.remove_unpublished(task.task_id)
+            if self.metrics is not None:
+                self.metrics.rejected()
+            span = trace.get_current_span()
+            span.add_event("rabbitmq.publish.rejected")
+            logger.warning(
+                "RabbitMQ rejected task publish",
+                extra={"task_id": task.task_id, "error_type": type(error).__name__},
+            )
             if isinstance(error, DeliveryError):
                 raise PublishRejected(str(error)) from error
             raise
@@ -105,6 +130,8 @@ class TaskSource:
             # idempotency key prevents a duplicate result.
             await self.store.remove_unpublished(task.task_id)
             raise
+        finally:
+            reset_task_id(token)
         return TaskAccepted(
             task_id=task.task_id,
             status=TaskStatus.PENDING,
@@ -118,7 +145,25 @@ class TaskSource:
             try:
                 return await self.submit(task)
             except PublishRejected:
-                await asyncio.sleep(self.settings.effective_retry_after_s)
+                wait_s = self.settings.effective_retry_after_s
+                span = trace.get_current_span()
+                span.add_event(
+                    "source.backpressure.wait",
+                    {"wait.duration_seconds": wait_s},
+                )
+                logger.info(
+                    "source slowed after broker rejection",
+                    extra={"task_id": task.task_id, "wait_seconds": wait_s},
+                )
+                started = time.perf_counter()
+                with tracer.start_as_current_span(
+                    "source.backpressure.wait",
+                ) as wait_span:
+                    wait_span.set_attribute("task.id", task.task_id)
+                    wait_span.set_attribute("wait.duration_seconds", wait_s)
+                    await asyncio.sleep(wait_s)
+                if self.metrics is not None:
+                    self.metrics.backpressure_waited(time.perf_counter() - started)
 
     async def run_batch(
         self,
@@ -127,9 +172,17 @@ class TaskSource:
         """Consume one task at a time and adapt to publisher NACKs."""
         count = 0
         async for task in tasks:
-            await self.submit_with_backpressure(task)
+            with tracer.start_as_current_span(
+                "source.batch_task",
+                attributes={"task.id": task.task_id},
+            ):
+                token = bind_task_id(task.task_id)
+                try:
+                    await self.submit_with_backpressure(task)
+                    logger.info("batch task accepted", extra={"task_id": task.task_id})
+                finally:
+                    reset_task_id(token)
             count += 1
-            logger.info("batch task accepted", extra={"task_id": task.task_id})
         return count
 
     @staticmethod
@@ -148,38 +201,82 @@ async def image_batch(
     *,
     confidence: float = 0.05,
 ) -> AsyncIterator[DetectionTask]:
-    """Generate tasks lazily; only one message payload is live at a time."""
-    encoded = base64.b64encode(image_path.read_bytes()).decode("ascii")
-    for _ in range(count):
+    """Generate tasks lazily from one image or a directory of dataset images.
+
+    Directory traversal is streaming: neither filenames nor encoded payloads
+    are collected into a batch-sized in-memory list.
+    """
+    if count < 1:
+        raise ValueError("count must be positive")
+
+    if image_path.is_dir():
+        paths = (
+            path
+            for path in image_path.iterdir()
+            if path.is_file() and path.suffix.lower() in {".jpg", ".jpeg", ".png"}
+        )
+    else:
+        paths = (image_path for _ in range(count))
+
+    sent = 0
+    for path in paths:
+        if sent >= count:
+            break
+        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
         yield DetectionTask(
             task_id=str(uuid.uuid4()),
             image_base64=encoded,
             confidence=confidence,
             submitted_at=datetime.now(UTC),
         )
+        sent += 1
+    if sent != count:
+        raise ValueError(f"requested {count} images, found only {sent} in {image_path}")
 
 
 async def run_source(settings: Settings, image_path: Path, count: int) -> int:
     """CLI entry point used by the reproducible batch experiment."""
     if settings.rabbit.url is None:
         raise RuntimeError("APP_RABBIT__URL is required for mtsd-source")
+    from mtsd_detector.logging import setup_logging
+    from mtsd_detector.observability import PipelineMetrics, configure_telemetry
+
+    setup_logging(settings.log_level)
+    telemetry = configure_telemetry("mtsd-source", settings.environment)
+    logger.info("batch source starting", extra={"component": "source"})
     from mtsd_detector.services.health import create_pool
 
-    pool = await create_pool(
-        dsn=settings.database.url,
-        min_size=settings.database.pool_min_size,
-        max_size=settings.database.pool_max_size,
-        timeout=settings.database.connect_timeout_s,
-    )
-    store = TaskStore(pool)
-    await store.initialize()
-    source = TaskSource(settings.rabbit, store)
-    await source.start()
+    pool = None
+    source = None
     try:
-        return await source.run_batch(image_batch(image_path, count))
+        pool = await create_pool(
+            dsn=settings.database.url,
+            min_size=settings.database.pool_min_size,
+            max_size=settings.database.pool_max_size,
+            timeout=settings.database.connect_timeout_s,
+        )
+        store = TaskStore(pool)
+        await store.initialize()
+        source = TaskSource(
+            settings.rabbit,
+            store,
+            metrics=PipelineMetrics("mtsd-source"),
+        )
+        await source.start()
+        accepted = await source.run_batch(image_batch(image_path, count))
+        logger.info(
+            "batch source completed",
+            extra={"component": "source", "published_count": accepted},
+        )
+        return accepted
     finally:
-        await source.close()
-        await pool.close()
+        try:
+            if source is not None:
+                await source.close()
+            if pool is not None:
+                await pool.close()
+        finally:
+            telemetry.shutdown()
 
 
 def main() -> None:
@@ -188,4 +285,4 @@ def main() -> None:
     parser.add_argument("--count", type=int, default=100)
     args = parser.parse_args()
     settings = get_settings()
-    print(asyncio.run(run_source(settings, args.image, args.count)))
+    asyncio.run(run_source(settings, args.image, args.count))

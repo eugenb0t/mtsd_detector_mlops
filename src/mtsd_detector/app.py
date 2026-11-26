@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
+from mtsd_detector.agent import OperationsAgent
 from mtsd_detector.api import build_api_router
 from mtsd_detector.config import Settings, get_settings
 from mtsd_detector.logging import setup_logging
@@ -30,12 +31,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     setup_logging(settings.log_level)
     telemetry = configure_telemetry("mtsd-api", settings.environment)
     pipeline_metrics = PipelineMetrics("mtsd-api")
+    agent_service = OperationsAgent(settings.agent, settings.rabbit)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db_pool = None
         app.state.task_store = None
         app.state.task_source = None
+        app.state.agent_service = agent_service
         try:
             app.state.db_pool = await create_pool(
                 dsn=settings.database.url,
@@ -81,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await pool.close()
                 logger.info("database pool closed")
         finally:
+            await agent_service.close()
             telemetry.shutdown()
             logger.info("graceful shutdown completed", extra={"component": "api"})
 
@@ -92,6 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.telemetry = telemetry
     app.state.pipeline_metrics = pipeline_metrics
+    app.state.agent_service = agent_service
     app.add_middleware(RequestLoggingMiddleware, metrics=pipeline_metrics)
     app.include_router(build_api_router())
 

@@ -34,3 +34,16 @@ rabbit:
   publish_confirm_timeout_s: 2.0
   retry_after_s: null
   graceful_timeout_s: 30.0
+
+# HW6 agent uses the course OpenAI-compatible vision/tool-calling gateway.
+# Set FTII_LLM_API_KEY in the local .env; never place the key in this file.
+agent:
+  base_url: https://ftii.llm.actcognitive.org/v1
+  model: bonsai2-27b
+  loki_url: http://loki:3100
+  rabbit_management_url: http://rabbitmq:15672
+  request_timeout_s: 45.0
+  max_tool_rounds: 4
+  max_requests_per_minute: 20
+  max_concurrent_requests: 2
+  max_image_bytes: 4000000

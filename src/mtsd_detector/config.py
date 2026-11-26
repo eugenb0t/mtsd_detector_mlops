@@ -65,6 +65,20 @@ class RabbitSettings(BaseModel):
         return max(1, math.ceil(self.inference_delay_s))
 
 
+class AgentSettings(BaseModel):
+    """Gateway and observability endpoints for the MTSD operations agent."""
+
+    base_url: str = "https://ftii.llm.actcognitive.org/v1"
+    model: str = "bonsai2-27b"
+    loki_url: str = "http://loki:3100"
+    rabbit_management_url: str = "http://rabbitmq:15672"
+    request_timeout_s: float = Field(default=45.0, gt=0.0, le=120.0)
+    max_tool_rounds: int = Field(default=4, ge=1, le=8)
+    max_requests_per_minute: int = Field(default=20, ge=1, le=20)
+    max_concurrent_requests: int = Field(default=2, ge=1, le=2)
+    max_image_bytes: int = Field(default=4_000_000, ge=1_000, le=8_000_000)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="APP_",
@@ -80,6 +94,7 @@ class Settings(BaseSettings):
     database: DatabaseSettings = Field(default_factory=DatabaseSettings)
     mlflow: MLflowSettings = Field(default_factory=MLflowSettings)
     rabbit: RabbitSettings = Field(default_factory=RabbitSettings)
+    agent: AgentSettings = Field(default_factory=AgentSettings)
 
     @classmethod
     def settings_customise_sources(

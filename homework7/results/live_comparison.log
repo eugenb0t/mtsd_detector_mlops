@@ -1,0 +1,92 @@
+
+QUERY: Does 'The Independent - Life and Style' article suggesting Prince William's emotional state regarding Princess Diana's death align with the same publication's depiction of the events leading up to her death in 'The Crown season six'?
+Demo category: comparison_query; ranking is computed now from the compact graph index.
+Graph index: 3,250,306 cl100k tokens (10,314,980 bytes); full graph: 39,342,860 tokens.
+
+GraphRAG top documents and evidence:
+  1. [2023-11-17T19:32:16+00:00] The Crown: What is fact and what is fiction on season 6? (score=0.01643)
+     URL: https://www.independent.co.uk/arts-entertainment/tv/news/crown-season-6-fact-fiction-diana-b2449430.html
+     Evidence: The first part of season six takes place in the summer of 1997, and sees Prince Charles (Dominic West) building on his relationship with Camilla Parker Bowles (Olivia Williams), while Princess Diana (Elizabeth Debicki) sparks up a romance with film producer Do
+     Evidence: Queen Elizabeth’s reluctance to accept Camilla
+
+As The Crown season six begins, Charles is frustrated at the public for demonising Camilla long after his split from Diana.
+  2. [2023-11-17T09:35:32+00:00] Fans react to most ‘heartbreaking’ scene in The Crown (score=0.01637)
+     URL: https://www.independent.co.uk/life-style/royal-family/news/princess-diana-st-tropez-b2449049.html
+     Evidence: The season begins with Princess Diana (played by Elizabeth Debicki) whisking her sons - Prince William (played by Rufus Kampa) and Prince Harry (played by Fflyn Edwards) - away on summer holiday to Saint-Tropez, France.
+     Evidence: The fatal car crash was recreated in the very first scene of season six.
+  3. [2023-10-12T18:10:45+00:00] A timeline of Will Smith and Jada Pinkett Smith’s relationship amid separation (score=0.01576)
+     URL: https://www.independent.co.uk/life-style/love-sex/will-smith-jada-pinkett-relationship-timeline-divorce-b2427925.html
+     Evidence: Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Please enter a valid email address Please enter a valid email address SIGN
+     Evidence: 2021: Jada discusses her and Will’s sex life, Will’s memoir is released
+
+In another episode of Red Table Talk in October 2021, Jada said it “takes work” to maintain a spark in the bedroom.
+  4. [2023-10-16T15:48:10+00:00] Jada Pinkett Smith reveals why she and Will Smith never signed a prenup (score=0.01576)
+     URL: https://www.independent.co.uk/life-style/jada-pinkett-will-smith-prenup-b2430529.html
+     Evidence: This isn’t the first time that Jada has opened up about her long-term commitment to her husband.
+     Evidence: Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Please enter a valid email address Please enter a valid email address SIGN
+  5. [2023-10-19T16:16:20+00:00] Will Smith speaks to crowd about ‘tumultuous’ relationship with Jada Pinkett Smith (score=0.01517)
+     URL: https://www.independent.co.uk/life-style/will-smith-jada-pinket-marriage-b2432586.html
+     Evidence: “Jada is the best friend I have ever had on this planet and I am going to show up for her and support her for the rest of my life.”
+
+This isn’t the first time that Will has opened up about his relationship, as it’s continued to make headlines.
+     Evidence: Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Please enter a valid email address Please enter a valid email address SIGN
+
+Two-hop evidence bridges (article → entity ← article):
+  Entity: The Fresh Prince of Bel-Air
+    ← A timeline of Will Smith and Jada Pinkett Smith’s relationship amid separation (2023-10-12T18:10:45+00:00)
+    ← Jada Pinkett Smith reveals why she and Will Smith never signed a prenup (2023-10-16T15:48:10+00:00)
+    ← Will Smith speaks to crowd about ‘tumultuous’ relationship with Jada Pinkett Smith (2023-10-19T16:16:20+00:00)
+  Entity: Diana’s
+    ← The Crown: What is fact and what is fiction on season 6? (2023-11-17T19:32:16+00:00)
+    ← Fans react to most ‘heartbreaking’ scene in The Crown (2023-11-17T09:35:32+00:00)
+  Entity: Prince William
+    ← The Crown: What is fact and what is fiction on season 6? (2023-11-17T19:32:16+00:00)
+    ← Fans react to most ‘heartbreaking’ scene in The Crown (2023-11-17T09:35:32+00:00)
+  Entity: Princess Diana
+    ← The Crown: What is fact and what is fiction on season 6? (2023-11-17T19:32:16+00:00)
+    ← Fans react to most ‘heartbreaking’ scene in The Crown (2023-11-17T09:35:32+00:00)
+  Entity: the crown
+    ← The Crown: What is fact and what is fiction on season 6? (2023-11-17T19:32:16+00:00)
+    ← Fans react to most ‘heartbreaking’ scene in The Crown (2023-11-17T09:35:32+00:00)
+  Bridge edges use article/fact mention provenance; a shared entity alone does not establish a semantic relation.
+
+Matched SVO relation facts:
+  Princess Diana --spark--> a romance | The Crown: What is fact and what is fiction on season 6?
+    Source sentence: The first part of season six takes place in the summer of 1997, and sees Prince Charles (Dominic West) building on his relationship with Camilla Parker Bowles (Olivia Williams), while Princess Diana (Elizabeth Debicki) sparks up a romance with film producer Do
+  Jada --put--> her career | Will Smith speaks to crowd about ‘tumultuous’ relationship with Jada Pinkett Smith
+    Source sentence: There were many times when Jada put her career aside so I could follow the dreams of mine.”
+
+The Fresh Prince of Bel-Air star thanked his wife for putting him “before herself” and for maintaining a good relationship with his ex-wife Sheree Zampino.
+  The Fresh Prince --thank--> his wife | Will Smith speaks to crowd about ‘tumultuous’ relationship with Jada Pinkett Smith
+    Source sentence: There were many times when Jada put her career aside so I could follow the dreams of mine.”
+
+The Fresh Prince of Bel-Air star thanked his wife for putting him “before herself” and for maintaining a good relationship with his ex-wife Sheree Zampino.
+  Camilla --become--> the Princess Consort | The Crown: What is fact and what is fiction on season 6?
+    Source sentence: Despite announcing in 2005 that Camilla would become the Princess Consort rather than Queen Consort, it was announced that Camilla would be queen seven months before Elizabeth’s death.
+  the crown --depict--> the doting mother’s final conversation | Fans react to most ‘heartbreaking’ scene in The Crown
+    Source sentence: It is in this scene that The Crown depicts the doting mother’s final conversation with her sons.
+  Diana’s poignant --tell--> William | Fans react to most ‘heartbreaking’ scene in The Crown
+    Source sentence: Diana’s poignant last words to William and Harry shown in The Crown scene
+
+“Well, you know better than to believe the papers,” she tells William, before adding: “I’m emphatically not going to marry Dodi.
+  I --miss--> my whole life | Taylor Swift reveals secret start to her relationship with Travis Kelce
+    Source sentence: “I’ve been missing out my whole life.”
+
+Swift’s effect on the NFL didn’t go unnoticed in October, as one game between the Chiefs and New York Jets - which she attended with some of her famous friends - became the most-watched Sunday NFL show since the Super Bo
+  The Fresh Prince --have--> a son | A timeline of Will Smith and Jada Pinkett Smith’s relationship amid separation
+    Source sentence: The Fresh Prince of Bel-Air star also has a son Trey, 30, whom he shares with his first wife, Sheree Zampino.
+  her recent reveal --pose--> a new question | Jada Pinkett Smith and Will Smith have been separated since 2016 - when should couples just get divorced?
+    Source sentence: Both Jada and Will have previously doubled down on their stance against getting a divorce, but her recent reveal about their lengthy separation poses a new question: When should couples just get a divorce?
+  Wildstorm --publish--> independent and creator-owned comics | The future of DC movies in 2022 and beyond
+    Source sentence: In its day, Wildstorm published independent and creator-owned comics, alongside superhero series like Warren Ellis and Bryan Hitch’s The Authority, about a group of seven heroes with high-concept superpowers, like the Engineer, a woman with nanotech blood, and
+
+Extractive multi-hop synthesis (retrieved facts only; no LLM):
+  Emotional-state report — The Crown: What is fact and what is fiction on season 6?: Prince William goes missing in Balmoral after Diana’s death
+
+After learning of Diana’s death from his father at the royal residence of Balmoral in Scotland, William (Rufus Kampa) is left heartbroken with grief and angry at his family’s response to it.
+  Events-before-death report — Fans react to most ‘heartbreaking’ scene in The Crown: The latest installment takes place between the late 1990s to mid-2000s, and includes the lead-up to Princess Diana’s fatal Paris car crash in 1997.
+  Conclusion: the accounts are compatible. One describes William's grief after Diana's death; the other describes events leading to the crash. The retrieved evidence shows no contradiction.
+
+Dataset reference (not used by retrieval):
+  Answer: Yes
+  Evidence titles: ['The Crown: What is fact and what is fiction on season 6?', 'Fans react to most ‘heartbreaking’ scene in The Crown']

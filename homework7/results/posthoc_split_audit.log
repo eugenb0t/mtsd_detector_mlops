@@ -1,0 +1,78 @@
+{
+  "notice": "Post-hoc diagnostic split only. All official questions were previously inspected during development; this is not an independent holdout and cannot support confirmatory claims.",
+  "method": "Within each question_type, sort query text by SHA-256 and assign first round(20%) to validation; remaining rows diagnostic-test.",
+  "validation_queries": 511,
+  "diagnostic_test_queries": 2045,
+  "systems": {
+    "BM25": {
+      "validation": {
+        "answerable_n": 451,
+        "recall@5": 0.7245011086474501,
+        "mrr@5": 0.815410199556541,
+        "context_tokens": 12494.181818181818
+      },
+      "diagnostic_test": {
+        "answerable_n": 1804,
+        "recall@5": 0.7079175905395417,
+        "mrr@5": 0.8111788617886179,
+        "context_tokens": 12210.330931263858
+      }
+    },
+    "Hybrid_BM25_TFIDF": {
+      "validation": {
+        "answerable_n": 451,
+        "recall@5": 0.7222838137472284,
+        "mrr@5": 0.821840354767184,
+        "context_tokens": 11468.640798226164
+      },
+      "diagnostic_test": {
+        "answerable_n": 1804,
+        "recall@5": 0.7161862527716186,
+        "mrr@5": 0.8259515890613451,
+        "context_tokens": 11481.170731707318
+      }
+    },
+    "GraphRAG_no_expansion": {
+      "validation": {
+        "answerable_n": 451,
+        "recall@5": 0.7076866223207687,
+        "mrr@5": 0.8227642276422764,
+        "context_tokens": 11804.257206208425
+      },
+      "diagnostic_test": {
+        "answerable_n": 1804,
+        "recall@5": 0.7114745011086474,
+        "mrr@5": 0.8169161123429416,
+        "context_tokens": 11842.677937915743
+      }
+    },
+    "GraphRAG_1hop": {
+      "validation": {
+        "answerable_n": 451,
+        "recall@5": 0.6437546193643754,
+        "mrr@5": 0.6839985218033999,
+        "context_tokens": 15864.955654101996
+      },
+      "diagnostic_test": {
+        "answerable_n": 1804,
+        "recall@5": 0.6384423503325942,
+        "mrr@5": 0.6726718403547672,
+        "context_tokens": 15439.379157427938
+      }
+    },
+    "GraphRAG_pruned": {
+      "validation": {
+        "answerable_n": 451,
+        "recall@5": 0.712490761271249,
+        "mrr@5": 0.82549889135255,
+        "context_tokens": 11687.678492239467
+      },
+      "diagnostic_test": {
+        "answerable_n": 1804,
+        "recall@5": 0.713460827790096,
+        "mrr@5": 0.8175073909830007,
+        "context_tokens": 11731.495011086474
+      }
+    }
+  }
+}

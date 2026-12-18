@@ -66,3 +66,11 @@ docs/ИИИ-3-ПИиИД-1*
 
 # Local MLflow tracking data
 mlruns/
+
+# HW7 source corpus and demonstration logs are required submission inputs.
+!homework7/data/
+!homework7/data/*.json
+!homework7/results/*.log
+
+# The full expanded graph is reproducible and exceeds GitHub's 100 MiB file limit.
+homework7/results/graph.json

@@ -1,0 +1,62 @@
+{
+  "query": "After the TechCrunch report on October 7, 2023, concerning Dave Clark's comments on Flexport, and the subsequent TechCrunch article on October 30, 2023, regarding Ryan Petersen's actions at Flexport, was there a change in the nature of the events reported?",
+  "retrieval": "live GraphRAG_pruned rerank; top-10 evidence articles selected for this illustrative view",
+  "shared_entity": "Flexport",
+  "nodes": [
+    {
+      "id": "doc_11",
+      "kind": "document",
+      "title": "Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier",
+      "published_at": "2023-10-07T20:15:26+00:00"
+    },
+    {
+      "id": "fact_691",
+      "kind": "fact",
+      "source_id": 11,
+      "sentence_id": 15,
+      "text": "Turmoil at Flexport: Dave Clark, the former Amazon executive who was ousted as CEO of Flexport just a year into the job, fired back at its founder and board, calling recent reporting on the logistics company “deeply concerning.” Clark made the comments Monday in a lengthy post on social media site X following a report from CNBC that provided new information about his last days at Flexport, a freight forwarding and customs brokerage startup valued at $8 billion.",
+      "svo": "SVO in article: Clark —make→ the comments"
+    },
+    {
+      "id": "doc_537",
+      "kind": "document",
+      "title": "Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling",
+      "published_at": "2023-10-30T10:15:24+00:00"
+    },
+    {
+      "id": "fact_36828",
+      "kind": "fact",
+      "source_id": 537,
+      "sentence_id": 34,
+      "text": "Lest you forget, Flexport founder Ryan Petersen just took back the CEO title after his hand-picked successor was pushed out.",
+      "svo": "SVO in article: Flexport founder Ryan Petersen —take→ the CEO title"
+    },
+    {
+      "id": "entity_1380",
+      "kind": "entity",
+      "label": "Flexport"
+    }
+  ],
+  "edges": [
+    {
+      "source": "doc_11",
+      "target": "fact_691",
+      "relation": "source_id"
+    },
+    {
+      "source": "entity_1380",
+      "target": "fact_691",
+      "relation": "mentioned_in"
+    },
+    {
+      "source": "doc_537",
+      "target": "fact_36828",
+      "relation": "source_id"
+    },
+    {
+      "source": "entity_1380",
+      "target": "fact_36828",
+      "relation": "mentioned_in"
+    }
+  ]
+}

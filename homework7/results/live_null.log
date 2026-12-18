@@ -1,0 +1,81 @@
+
+QUERY: Considering the information from a BBC article detailing Sridevi's achievements in the Indian film industry and a Times of India report on her posthumous honors, which single character from a film portrayed by Sridevi has been recognized for its cultural impact and has also been commemorated with a special award after her passing?
+Demo category: null_query; ranking is computed now from the compact graph index.
+Graph index: 3,250,306 cl100k tokens (10,314,980 bytes); full graph: 39,342,860 tokens.
+
+GraphRAG top documents and evidence:
+  1. [2023-10-14T12:17:33+00:00] India to be one of world's fastest growing economies over next decade (score=0.01646)
+     URL: https://www.zeebiz.com/economy-infra/news-india-to-be-one-of-worlds-fastest-growing-economies-over-next-decade-259584
+     Evidence: By 2022, the size of the Indian GDP had already become larger than the GDP of the UK and also France.
+     Evidence: The rapidly growing Indian domestic consumer market as well as its large industrial sector have made India an increasingly important investment destination for a wide range of multinationals in many sectors, including manufacturing, infrastructure and services
+  2. [2023-12-17T09:00:48+00:00] At Christmas, Don McLean sings the praises of 'Silent Night,' other holiday classics: 'My mother's favorite' (score=0.01579)
+     URL: https://www.foxnews.com/lifestyle/at-christmas-don-mclean-sings-praises-silent-night-other-classics-my-mother-favorite-song
+     Evidence: "Vincent" was the second single off his "American Pie" album.
+     Evidence: It's a powerful song."
+
+‘AMERICAN PIE’ ICON DON MCLEAN ON AI: ‘IT’LL BE BETTER THAN WHAT PASSES ITSELF OFF AS MUSIC TODAY'
+
+The Grammy-award honoree, Songwriters Hall of Fame member and BBC Lifetime Achievement Award recipient's "Christmas Memories: Remixed &
+  3. [2023-12-19T04:10:35+00:00] Why Gogoro picked India as its new go-to market (score=0.01559)
+     URL: https://techcrunch.com/2023/12/18/gogoro-india/
+     Evidence: Gogoro’s approach to considering India as a manufacturing hub will also likely appeal to the government and help the company shift some of its production from China and enter new markets.
+     Evidence: It is also looking to partner with Indian and global automobile manufacturers who can deploy its technology, helping to grow its business in the country.
+  4. [2023-10-13T22:26:03+00:00] Billie Jean King sees progress in her crusade for more investment women’s sports: 'We’re kind of at a tipping point' (score=0.01551)
+     URL: https://fortune.com/2023/10/13/billie-jean-king-tennis-womens-sports-investment/
+     Evidence: She’s also an executive producer and host of “Groundbreakers,” a documentary about female athletes that airs on PBS on Nov.
+     Evidence: Open and the King-Riggs match at her annual awards dinner for the Women’s Sports Foundation in New York.
+  5. [2023-12-24T23:34:39+00:00] Christmas Day preview: 49ers, Ravens square off in potential Super Bowl sneak peek (score=0.01543)
+     URL: https://www.yardbarker.com/nfl/articles/christmas_day_preview_49ers_ravens_square_off_in_potential_super_bowl_sneak_peek/s1_13132_39720250
+     Evidence: 49ers RB Christian McCaffrey: If Purdy wasn't playing at such a high level — and the MVP wasn't a quarterback-driven award — it'd be difficult to argue against McCaffrey taking home the honors.
+     Evidence: The 23-year-old ranks first in the NFL in QBR (76) and touchdown passes (29) while ranking third in passing yards (3,795), all of which are especially impressive considering he's coming off offseason elbow surgery.
+
+Two-hop evidence bridges (article → entity ← article):
+  Entity: India
+    ← India to be one of world's fastest growing economies over next decade (2023-10-14T12:17:33+00:00)
+    ← Why Gogoro picked India as its new go-to market (2023-12-19T04:10:35+00:00)
+    ← Dissecting impact of Israel-Hamas conflict on markets  (2023-10-14T15:20:36+00:00)
+  Entity: Indian
+    ← India to be one of world's fastest growing economies over next decade (2023-10-14T12:17:33+00:00)
+    ← Why Gogoro picked India as its new go-to market (2023-12-19T04:10:35+00:00)
+    ← Dissecting impact of Israel-Hamas conflict on markets  (2023-10-14T15:20:36+00:00)
+  Entity: The Indian
+    ← India to be one of world's fastest growing economies over next decade (2023-10-14T12:17:33+00:00)
+    ← Why Gogoro picked India as its new go-to market (2023-12-19T04:10:35+00:00)
+    ← Dissecting impact of Israel-Hamas conflict on markets  (2023-10-14T15:20:36+00:00)
+  Entity: Award
+    ← Christmas Day preview: 49ers, Ravens square off in potential Super Bowl sneak peek (2023-12-24T23:34:39+00:00)
+    ← NBA Rookie of the Year Odds - Wembanyama the early favorite (2023-10-04T22:54:23+00:00)
+  Bridge edges use article/fact mention provenance; a shared entity alone does not establish a semantic relation.
+
+Matched SVO relation facts:
+  McCaffrey --take--> the honors | Christmas Day preview: 49ers, Ravens square off in potential Super Bowl sneak peek
+    Source sentence: 49ers RB Christian McCaffrey: If Purdy wasn't playing at such a high level — and the MVP wasn't a quarterback-driven award — it'd be difficult to argue against McCaffrey taking home the honors.
+  sportsbooks --gather--> this information | NBA Rookie of the Year Odds - Wembanyama the early favorite
+    Source sentence: But sportsbooks are also gathering this information, and they begin to tighten the NBA Rookie of the Year lines in response.
+  Ukie --tell--> the BBC | Microsoft Activision: What does deal mean for gamers?
+    Source sentence: Ukie, the body that represents games companies, told the BBC that this kind of international investment was "a crucial part" of the UK industry.
+  Jackson --capture--> another MVP Award | Christmas Day preview: 49ers, Ravens square off in potential Super Bowl sneak peek
+    Source sentence: Nevertheless, Baltimore needs an upset win for Jackson to capture another MVP Award, as he has thrown for 3,105 yards and 17 touchdowns while adding 741 yards on the ground with five scores this season.
+  Pros --be--> a lot more information | NBA Rookie of the Year Odds - Wembanyama the early favorite
+    Source sentence: Pros and cons of waiting to bet on the NBA Rookie of the Year:
+
+Pros:
+
+There is a lot more information available to make an informed bet.
+  India --ship--> goods | Dissecting impact of Israel-Hamas conflict on markets 
+    Source sentence: India shipped goods around $8billion to Israel.
+  This article --contain--> content | Microsoft Activision: What does deal mean for gamers?
+    Source sentence: This article contains content provided by Instagram.
+  Meanwhile Sophie --tell--> the BBC | Microsoft Activision: What does deal mean for gamers?
+    Source sentence: Meanwhile Sophie, who was named Ubisoft's content creator of the year, told the BBC she "just wants the games to win".
+  The company --pick--> India | Why Gogoro picked India as its new go-to market
+    Source sentence: The company has picked India as a strategic market from where it can reach a number of new users and enter new markets, starting with neighboring country Nepal, Luke said at the company’s launch in New Delhi.
+  Gogoro --pick--> India | Why Gogoro picked India as its new go-to market
+    Source sentence: Why Gogoro picked India as its new go-to market The Taiwanese company aims to put billions of dollars into the world's biggest two-wheeler market
+
+Gogoro co-founder and CEO Horace Luke wants to “go big” in India even as the Taiwanese company faces challenges i
+
+Dataset reference (not used by retrieval):
+  Answer: Insufficient information.
+  Evidence titles: []
+  Null caution: the retriever still returns ranked candidates; this run does not claim a reliable null classifier.

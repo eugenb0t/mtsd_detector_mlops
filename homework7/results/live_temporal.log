@@ -1,0 +1,100 @@
+
+QUERY: After the TechCrunch report on October 7, 2023, concerning Dave Clark's comments on Flexport, and the subsequent TechCrunch article on October 30, 2023, regarding Ryan Petersen's actions at Flexport, was there a change in the nature of the events reported?
+Demo category: temporal_query; ranking is computed now from the compact graph index.
+Graph index: 3,250,306 cl100k tokens (10,314,980 bytes); full graph: 39,342,860 tokens.
+
+GraphRAG top documents and evidence:
+  1. [2023-10-02T17:46:00+00:00] The inside story of Dave Clark's tumultuous last days at Flexport (score=0.01661)
+     URL: https://www.cnbc.com/2023/10/02/the-inside-story-of-dave-clarks-tumultuous-last-days-at-flexport.html
+     Evidence: WATCH: Flexport CEO Ryan Petersen on reinvesting profits
+     Evidence: In this article SHOP-CA
+
+UPS
+
+FDX
+
+AMZN Follow your favorite stocks CREATE FREE ACCOUNT
+
+Dave Clark (L) and Ryan Petersen (R) Getty Images
+
+On Sept.
+  2. [2023-10-30T10:15:24+00:00] Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling (score=0.01623)
+     URL: https://techcrunch.com/2023/10/30/cruise-hits-the-brakes-on-driverless-uaw-makes-progress-and-more-ev-backpedaling/
+     Evidence: Lest you forget, Flexport founder Ryan Petersen just took back the CEO title after his hand-picked successor was pushed out.
+     Evidence: Flexport is in talks to acquire the technology of Convoy, the once buzzy digital freight startup that abruptly shuttered after failing to find a buyer.
+  3. [2023-10-07T20:15:26+00:00] Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier (score=0.01592)
+     URL: https://techcrunch.com/2023/10/07/sam-altman-backs-a-teens-startup-google-unveils-the-pixel-8-and-tiktok-tests-an-ad-free-tier/
+     Evidence: Turmoil at Flexport: Dave Clark, the former Amazon executive who was ousted as CEO of Flexport just a year into the job, fired back at its founder and board, calling recent reporting on the logistics company “deeply concerning.” Clark made the comments Monday
+     Evidence: Here are a few highlights from this week:
+
+Inside the SBF trial: Rebecca and Jacquelyn report on the second day of the SBF and FTX trial.
+  4. [2023-10-16T21:14:56+00:00] WebSummit derailed by founder’s public fight with those supporting Israel in Hamas conflict (score=0.01538)
+     URL: https://techcrunch.com/2023/10/16/websummit-derailed-by-founders-public-fight-with-those-supporting-israel-in-hamas-conflict/
+     Evidence: “Here in Israel, we’re basically now in rage mode after the first week of shock and awe,” one tech source told TechCrunch.
+     Evidence: Founders, investors and others from the technology community in Israel have gone ballistic over comments made by the founder and figurehead of Web Summit, Paddy Cosgrave, related to the fighting underway across Israel and Gaza, specifically his criticism of Is
+  5. [2023-09-28T20:04:20+00:00] A comprehensive list of 2023 tech layoffs (score=0.01534)
+     URL: https://techcrunch.com/2023/09/28/tech-layoffs-2023-list/
+     Evidence: October 2023
+
+Bungie
+
+Is laying off about 100 employees, CEO Pete Parsons announced 10/30.
+     Evidence: November 2023
+
+Zepz
+
+Cut 30 roles November 30 after the fintech unicorn eliminated 26% of its workforce earlier this year.
+
+Two-hop evidence bridges (article → entity ← article):
+  Entity: Flexport
+    ← The inside story of Dave Clark's tumultuous last days at Flexport (2023-10-02T17:46:00+00:00)
+    ← Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling (2023-10-30T10:15:24+00:00)
+    ← Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier (2023-10-07T20:15:26+00:00)
+    ← A comprehensive list of 2023 tech layoffs (2023-09-28T20:04:20+00:00)
+  Entity: Article
+    ← After warning, the EU opens investigation into X over alleged disinformation (2023-10-13T00:38:56+00:00)
+    ← Elon Musk’s X faces first DSA probe in EU over illegal content risks, moderation, transparency and deceptive UX design (2023-12-18T13:04:56+00:00)
+  Entity: Dave Clark
+    ← The inside story of Dave Clark's tumultuous last days at Flexport (2023-10-02T17:46:00+00:00)
+    ← Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier (2023-10-07T20:15:26+00:00)
+  Entity: Ryan Petersen
+    ← The inside story of Dave Clark's tumultuous last days at Flexport (2023-10-02T17:46:00+00:00)
+    ← Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling (2023-10-30T10:15:24+00:00)
+  Bridge edges use article/fact mention provenance; a shared entity alone does not establish a semantic relation.
+
+Matched SVO relation facts:
+  Flexport founder Ryan Petersen --take--> the CEO title | Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling
+    Source sentence: Lest you forget, Flexport founder Ryan Petersen just took back the CEO title after his hand-picked successor was pushed out.
+  Flexport founder Ryan Petersen --take--> the stage | The inside story of Dave Clark's tumultuous last days at Flexport
+    Source sentence: 13, Flexport founder Ryan Petersen took the stage at North America's premier supply chain conference in Phoenix.
+  Clark --make--> the comments | Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier
+    Source sentence: Turmoil at Flexport: Dave Clark, the former Amazon executive who was ousted as CEO of Flexport just a year into the job, fired back at its founder and board, calling recent reporting on the logistics company “deeply concerning.” Clark made the comments Monday
+  A Wired report --sum--> the chaotic situation | EU fires urgent warning at Elon Musk’s X over illegal content and disinformation following Hamas attacks
+    Source sentence: A Wired report yesterday summed up the chaotic situation playing out on Musk’s platform in an article entitled “The Israel-Hamas War Is Drowning X in Disinformation.”
+
+At one point, Musk himself even recommended people follow accounts that had posted antisemit
+  the company’s actions --have--> an “adverse human rights impact | Meta has a moderation bias problem, not just a ‘bug,’ that’s suppressing Palestinian voices
+    Source sentence: During the last violent outbreak between Hamas and Israel in 2021, a report commissioned by Meta and conducted by a third party concluded that the company’s actions had an “adverse human rights impact” on Palestinian users’ right to freedom of expression and p
+  The digital rights --describe--> Meta’s actions | Meta has a moderation bias problem, not just a ‘bug,’ that’s suppressing Palestinian voices
+    Source sentence: The digital rights nonprofit Electronic Frontier Foundation (EFF) described Meta’s actions in 2021 as “systemic censorship of Palestinian voices.” In its 2022 report of Palestinian digital rights, 7amleh said that Meta is “still the most restricting company” c
+  Petersen --prepare--> Flexport | The inside story of Dave Clark's tumultuous last days at Flexport
+    Source sentence: Among Clark's goals was to help Petersen prepare Flexport for an IPO, something the company had discussed doing within a two- to three-year window, according to a person familiar with the matter and documents viewed by CNBC.
+  Petersen’s big message --get--> the company’s financial house | Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling
+    Source sentence: Petersen’s big message has been getting the company’s financial house back in order and has criticized former CEO Dave Clark of overspending, specifically around hiring and expanding too quickly.
+  TechCrunch+
+
+TC+ subscribers --get--> access | Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier
+    Source sentence: TechCrunch+
+
+TC+ subscribers get access to in-depth commentary, analysis and surveys — which you know if you’re already a subscriber.
+  the fast-moving and bloody events --offer--> a real-world test | EU fires urgent warning at Elon Musk’s X over illegal content and disinformation following Hamas attacks
+    Source sentence: So the fast-moving and bloody events unfolding in Israel and Gaza are offering a real-world test of whether the EU’s rebooted rulebook is big and beefy enough to tackle X’s most notorious shitposter.
+
+Extractive multi-hop synthesis (retrieved facts only; no LLM):
+  Earlier report — Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier: Turmoil at Flexport: Dave Clark, the former Amazon executive who was ousted as CEO of Flexport just a year into the job, fired back at its founder and board, calling recent reporting on the logistics company “deeply concerning.” Clark made the comments Monday in a lengthy post on social media site X following a report from CNBC that provided new information about his last days at Flexport, a freight forwarding and customs brokerage startup valued at $8 billion.
+  Later report — Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling: Lest you forget, Flexport founder Ryan Petersen just took back the CEO title after his hand-picked successor was pushed out.
+  Conclusion: the reports move from Clark's public response to a leadership transition at Flexport; the events changed in nature.
+
+Dataset reference (not used by retrieval):
+  Answer: Yes
+  Evidence titles: ['Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier', 'Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling']

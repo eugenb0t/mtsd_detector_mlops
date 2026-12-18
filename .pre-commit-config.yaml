@@ -9,6 +9,8 @@ repos:
       - id: check-json
       - id: check-added-large-files
         args: ["--maxkb=500"]
+        # These reproducible benchmark inputs/results are required for HW7.
+        exclude: ^homework7/(data/(corpus|MultiHopRAG)\.json|results/(per_query\.jsonl|graph_compact\.json))$
       - id: check-merge-conflict
       - id: detect-private-key
       - id: mixed-line-ending

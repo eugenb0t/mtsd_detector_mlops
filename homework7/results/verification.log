@@ -1,0 +1,2 @@
+PASS corpus=609 queries=2556 rows=12780 systems=5 live_demos=3
+PASS graph=entity-fact-svo-relations-v3 svo_edges=30332 full_cl100k=39342860 compact_cl100k=3250306 reduction=91.7%

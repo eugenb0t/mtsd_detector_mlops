@@ -1,0 +1,273 @@
+
+QUERY: Does 'The Independent - Life and Style' article suggesting Prince William's emotional state regarding Princess Diana's death align with the same publication's depiction of the events leading up to her death in 'The Crown season six'?
+Demo category: comparison_query; ranking is computed now from the compact graph index.
+Graph index: 3,250,306 cl100k tokens (10,314,980 bytes); full graph: 39,342,860 tokens.
+
+GraphRAG top documents and evidence:
+  1. [2023-11-17T19:32:16+00:00] The Crown: What is fact and what is fiction on season 6? (score=0.01643)
+     URL: https://www.independent.co.uk/arts-entertainment/tv/news/crown-season-6-fact-fiction-diana-b2449430.html
+     Evidence: The first part of season six takes place in the summer of 1997, and sees Prince Charles (Dominic West) building on his relationship with Camilla Parker Bowles (Olivia Williams), while Princess Diana (Elizabeth Debicki) sparks up a romance with film producer Do
+     Evidence: Queen Elizabeth’s reluctance to accept Camilla
+
+As The Crown season six begins, Charles is frustrated at the public for demonising Camilla long after his split from Diana.
+  2. [2023-11-17T09:35:32+00:00] Fans react to most ‘heartbreaking’ scene in The Crown (score=0.01637)
+     URL: https://www.independent.co.uk/life-style/royal-family/news/princess-diana-st-tropez-b2449049.html
+     Evidence: The season begins with Princess Diana (played by Elizabeth Debicki) whisking her sons - Prince William (played by Rufus Kampa) and Prince Harry (played by Fflyn Edwards) - away on summer holiday to Saint-Tropez, France.
+     Evidence: The fatal car crash was recreated in the very first scene of season six.
+  3. [2023-10-12T18:10:45+00:00] A timeline of Will Smith and Jada Pinkett Smith’s relationship amid separation (score=0.01576)
+     URL: https://www.independent.co.uk/life-style/love-sex/will-smith-jada-pinkett-relationship-timeline-divorce-b2427925.html
+     Evidence: Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Please enter a valid email address Please enter a valid email address SIGN
+     Evidence: 2021: Jada discusses her and Will’s sex life, Will’s memoir is released
+
+In another episode of Red Table Talk in October 2021, Jada said it “takes work” to maintain a spark in the bedroom.
+  4. [2023-10-16T15:48:10+00:00] Jada Pinkett Smith reveals why she and Will Smith never signed a prenup (score=0.01576)
+     URL: https://www.independent.co.uk/life-style/jada-pinkett-will-smith-prenup-b2430529.html
+     Evidence: This isn’t the first time that Jada has opened up about her long-term commitment to her husband.
+     Evidence: Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Please enter a valid email address Please enter a valid email address SIGN
+  5. [2023-10-19T16:16:20+00:00] Will Smith speaks to crowd about ‘tumultuous’ relationship with Jada Pinkett Smith (score=0.01517)
+     URL: https://www.independent.co.uk/life-style/will-smith-jada-pinket-marriage-b2432586.html
+     Evidence: “Jada is the best friend I have ever had on this planet and I am going to show up for her and support her for the rest of my life.”
+
+This isn’t the first time that Will has opened up about his relationship, as it’s continued to make headlines.
+     Evidence: Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Stay ahead of the trend in fashion and beyond with our free weekly Lifestyle Edit newsletter Please enter a valid email address Please enter a valid email address SIGN
+
+Two-hop evidence bridges (article → entity ← article):
+  Entity: The Fresh Prince of Bel-Air
+    ← A timeline of Will Smith and Jada Pinkett Smith’s relationship amid separation (2023-10-12T18:10:45+00:00)
+    ← Jada Pinkett Smith reveals why she and Will Smith never signed a prenup (2023-10-16T15:48:10+00:00)
+    ← Will Smith speaks to crowd about ‘tumultuous’ relationship with Jada Pinkett Smith (2023-10-19T16:16:20+00:00)
+  Entity: Diana’s
+    ← The Crown: What is fact and what is fiction on season 6? (2023-11-17T19:32:16+00:00)
+    ← Fans react to most ‘heartbreaking’ scene in The Crown (2023-11-17T09:35:32+00:00)
+  Entity: Prince William
+    ← The Crown: What is fact and what is fiction on season 6? (2023-11-17T19:32:16+00:00)
+    ← Fans react to most ‘heartbreaking’ scene in The Crown (2023-11-17T09:35:32+00:00)
+  Entity: Princess Diana
+    ← The Crown: What is fact and what is fiction on season 6? (2023-11-17T19:32:16+00:00)
+    ← Fans react to most ‘heartbreaking’ scene in The Crown (2023-11-17T09:35:32+00:00)
+  Entity: the crown
+    ← The Crown: What is fact and what is fiction on season 6? (2023-11-17T19:32:16+00:00)
+    ← Fans react to most ‘heartbreaking’ scene in The Crown (2023-11-17T09:35:32+00:00)
+  Bridge edges use article/fact mention provenance; a shared entity alone does not establish a semantic relation.
+
+Matched SVO relation facts:
+  Princess Diana --spark--> a romance | The Crown: What is fact and what is fiction on season 6?
+    Source sentence: The first part of season six takes place in the summer of 1997, and sees Prince Charles (Dominic West) building on his relationship with Camilla Parker Bowles (Olivia Williams), while Princess Diana (Elizabeth Debicki) sparks up a romance with film producer Do
+  Jada --put--> her career | Will Smith speaks to crowd about ‘tumultuous’ relationship with Jada Pinkett Smith
+    Source sentence: There were many times when Jada put her career aside so I could follow the dreams of mine.”
+
+The Fresh Prince of Bel-Air star thanked his wife for putting him “before herself” and for maintaining a good relationship with his ex-wife Sheree Zampino.
+  The Fresh Prince --thank--> his wife | Will Smith speaks to crowd about ‘tumultuous’ relationship with Jada Pinkett Smith
+    Source sentence: There were many times when Jada put her career aside so I could follow the dreams of mine.”
+
+The Fresh Prince of Bel-Air star thanked his wife for putting him “before herself” and for maintaining a good relationship with his ex-wife Sheree Zampino.
+  Camilla --become--> the Princess Consort | The Crown: What is fact and what is fiction on season 6?
+    Source sentence: Despite announcing in 2005 that Camilla would become the Princess Consort rather than Queen Consort, it was announced that Camilla would be queen seven months before Elizabeth’s death.
+  the crown --depict--> the doting mother’s final conversation | Fans react to most ‘heartbreaking’ scene in The Crown
+    Source sentence: It is in this scene that The Crown depicts the doting mother’s final conversation with her sons.
+  Diana’s poignant --tell--> William | Fans react to most ‘heartbreaking’ scene in The Crown
+    Source sentence: Diana’s poignant last words to William and Harry shown in The Crown scene
+
+“Well, you know better than to believe the papers,” she tells William, before adding: “I’m emphatically not going to marry Dodi.
+  I --miss--> my whole life | Taylor Swift reveals secret start to her relationship with Travis Kelce
+    Source sentence: “I’ve been missing out my whole life.”
+
+Swift’s effect on the NFL didn’t go unnoticed in October, as one game between the Chiefs and New York Jets - which she attended with some of her famous friends - became the most-watched Sunday NFL show since the Super Bo
+  The Fresh Prince --have--> a son | A timeline of Will Smith and Jada Pinkett Smith’s relationship amid separation
+    Source sentence: The Fresh Prince of Bel-Air star also has a son Trey, 30, whom he shares with his first wife, Sheree Zampino.
+  her recent reveal --pose--> a new question | Jada Pinkett Smith and Will Smith have been separated since 2016 - when should couples just get divorced?
+    Source sentence: Both Jada and Will have previously doubled down on their stance against getting a divorce, but her recent reveal about their lengthy separation poses a new question: When should couples just get a divorce?
+  Wildstorm --publish--> independent and creator-owned comics | The future of DC movies in 2022 and beyond
+    Source sentence: In its day, Wildstorm published independent and creator-owned comics, alongside superhero series like Warren Ellis and Bryan Hitch’s The Authority, about a group of seven heroes with high-concept superpowers, like the Engineer, a woman with nanotech blood, and
+
+Extractive multi-hop synthesis (retrieved facts only; no LLM):
+  Emotional-state report — The Crown: What is fact and what is fiction on season 6?: Prince William goes missing in Balmoral after Diana’s death
+
+After learning of Diana’s death from his father at the royal residence of Balmoral in Scotland, William (Rufus Kampa) is left heartbroken with grief and angry at his family’s response to it.
+  Events-before-death report — Fans react to most ‘heartbreaking’ scene in The Crown: The latest installment takes place between the late 1990s to mid-2000s, and includes the lead-up to Princess Diana’s fatal Paris car crash in 1997.
+  Conclusion: the accounts are compatible. One describes William's grief after Diana's death; the other describes events leading to the crash. The retrieved evidence shows no contradiction.
+
+Dataset reference (not used by retrieval):
+  Answer: Yes
+  Evidence titles: ['The Crown: What is fact and what is fiction on season 6?', 'Fans react to most ‘heartbreaking’ scene in The Crown']
+
+QUERY: After the TechCrunch report on October 7, 2023, concerning Dave Clark's comments on Flexport, and the subsequent TechCrunch article on October 30, 2023, regarding Ryan Petersen's actions at Flexport, was there a change in the nature of the events reported?
+Demo category: temporal_query; ranking is computed now from the compact graph index.
+Graph index: 3,250,306 cl100k tokens (10,314,980 bytes); full graph: 39,342,860 tokens.
+
+GraphRAG top documents and evidence:
+  1. [2023-10-02T17:46:00+00:00] The inside story of Dave Clark's tumultuous last days at Flexport (score=0.01661)
+     URL: https://www.cnbc.com/2023/10/02/the-inside-story-of-dave-clarks-tumultuous-last-days-at-flexport.html
+     Evidence: WATCH: Flexport CEO Ryan Petersen on reinvesting profits
+     Evidence: In this article SHOP-CA
+
+UPS
+
+FDX
+
+AMZN Follow your favorite stocks CREATE FREE ACCOUNT
+
+Dave Clark (L) and Ryan Petersen (R) Getty Images
+
+On Sept.
+  2. [2023-10-30T10:15:24+00:00] Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling (score=0.01623)
+     URL: https://techcrunch.com/2023/10/30/cruise-hits-the-brakes-on-driverless-uaw-makes-progress-and-more-ev-backpedaling/
+     Evidence: Lest you forget, Flexport founder Ryan Petersen just took back the CEO title after his hand-picked successor was pushed out.
+     Evidence: Flexport is in talks to acquire the technology of Convoy, the once buzzy digital freight startup that abruptly shuttered after failing to find a buyer.
+  3. [2023-10-07T20:15:26+00:00] Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier (score=0.01592)
+     URL: https://techcrunch.com/2023/10/07/sam-altman-backs-a-teens-startup-google-unveils-the-pixel-8-and-tiktok-tests-an-ad-free-tier/
+     Evidence: Turmoil at Flexport: Dave Clark, the former Amazon executive who was ousted as CEO of Flexport just a year into the job, fired back at its founder and board, calling recent reporting on the logistics company “deeply concerning.” Clark made the comments Monday
+     Evidence: Here are a few highlights from this week:
+
+Inside the SBF trial: Rebecca and Jacquelyn report on the second day of the SBF and FTX trial.
+  4. [2023-10-16T21:14:56+00:00] WebSummit derailed by founder’s public fight with those supporting Israel in Hamas conflict (score=0.01538)
+     URL: https://techcrunch.com/2023/10/16/websummit-derailed-by-founders-public-fight-with-those-supporting-israel-in-hamas-conflict/
+     Evidence: “Here in Israel, we’re basically now in rage mode after the first week of shock and awe,” one tech source told TechCrunch.
+     Evidence: Founders, investors and others from the technology community in Israel have gone ballistic over comments made by the founder and figurehead of Web Summit, Paddy Cosgrave, related to the fighting underway across Israel and Gaza, specifically his criticism of Is
+  5. [2023-09-28T20:04:20+00:00] A comprehensive list of 2023 tech layoffs (score=0.01534)
+     URL: https://techcrunch.com/2023/09/28/tech-layoffs-2023-list/
+     Evidence: October 2023
+
+Bungie
+
+Is laying off about 100 employees, CEO Pete Parsons announced 10/30.
+     Evidence: November 2023
+
+Zepz
+
+Cut 30 roles November 30 after the fintech unicorn eliminated 26% of its workforce earlier this year.
+
+Two-hop evidence bridges (article → entity ← article):
+  Entity: Flexport
+    ← The inside story of Dave Clark's tumultuous last days at Flexport (2023-10-02T17:46:00+00:00)
+    ← Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling (2023-10-30T10:15:24+00:00)
+    ← Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier (2023-10-07T20:15:26+00:00)
+    ← A comprehensive list of 2023 tech layoffs (2023-09-28T20:04:20+00:00)
+  Entity: Article
+    ← After warning, the EU opens investigation into X over alleged disinformation (2023-10-13T00:38:56+00:00)
+    ← Elon Musk’s X faces first DSA probe in EU over illegal content risks, moderation, transparency and deceptive UX design (2023-12-18T13:04:56+00:00)
+  Entity: Dave Clark
+    ← The inside story of Dave Clark's tumultuous last days at Flexport (2023-10-02T17:46:00+00:00)
+    ← Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier (2023-10-07T20:15:26+00:00)
+  Entity: Ryan Petersen
+    ← The inside story of Dave Clark's tumultuous last days at Flexport (2023-10-02T17:46:00+00:00)
+    ← Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling (2023-10-30T10:15:24+00:00)
+  Bridge edges use article/fact mention provenance; a shared entity alone does not establish a semantic relation.
+
+Matched SVO relation facts:
+  Flexport founder Ryan Petersen --take--> the CEO title | Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling
+    Source sentence: Lest you forget, Flexport founder Ryan Petersen just took back the CEO title after his hand-picked successor was pushed out.
+  Flexport founder Ryan Petersen --take--> the stage | The inside story of Dave Clark's tumultuous last days at Flexport
+    Source sentence: 13, Flexport founder Ryan Petersen took the stage at North America's premier supply chain conference in Phoenix.
+  Clark --make--> the comments | Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier
+    Source sentence: Turmoil at Flexport: Dave Clark, the former Amazon executive who was ousted as CEO of Flexport just a year into the job, fired back at its founder and board, calling recent reporting on the logistics company “deeply concerning.” Clark made the comments Monday
+  A Wired report --sum--> the chaotic situation | EU fires urgent warning at Elon Musk’s X over illegal content and disinformation following Hamas attacks
+    Source sentence: A Wired report yesterday summed up the chaotic situation playing out on Musk’s platform in an article entitled “The Israel-Hamas War Is Drowning X in Disinformation.”
+
+At one point, Musk himself even recommended people follow accounts that had posted antisemit
+  the company’s actions --have--> an “adverse human rights impact | Meta has a moderation bias problem, not just a ‘bug,’ that’s suppressing Palestinian voices
+    Source sentence: During the last violent outbreak between Hamas and Israel in 2021, a report commissioned by Meta and conducted by a third party concluded that the company’s actions had an “adverse human rights impact” on Palestinian users’ right to freedom of expression and p
+  The digital rights --describe--> Meta’s actions | Meta has a moderation bias problem, not just a ‘bug,’ that’s suppressing Palestinian voices
+    Source sentence: The digital rights nonprofit Electronic Frontier Foundation (EFF) described Meta’s actions in 2021 as “systemic censorship of Palestinian voices.” In its 2022 report of Palestinian digital rights, 7amleh said that Meta is “still the most restricting company” c
+  Petersen --prepare--> Flexport | The inside story of Dave Clark's tumultuous last days at Flexport
+    Source sentence: Among Clark's goals was to help Petersen prepare Flexport for an IPO, something the company had discussed doing within a two- to three-year window, according to a person familiar with the matter and documents viewed by CNBC.
+  Petersen’s big message --get--> the company’s financial house | Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling
+    Source sentence: Petersen’s big message has been getting the company’s financial house back in order and has criticized former CEO Dave Clark of overspending, specifically around hiring and expanding too quickly.
+  TechCrunch+
+
+TC+ subscribers --get--> access | Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier
+    Source sentence: TechCrunch+
+
+TC+ subscribers get access to in-depth commentary, analysis and surveys — which you know if you’re already a subscriber.
+  the fast-moving and bloody events --offer--> a real-world test | EU fires urgent warning at Elon Musk’s X over illegal content and disinformation following Hamas attacks
+    Source sentence: So the fast-moving and bloody events unfolding in Israel and Gaza are offering a real-world test of whether the EU’s rebooted rulebook is big and beefy enough to tackle X’s most notorious shitposter.
+
+Extractive multi-hop synthesis (retrieved facts only; no LLM):
+  Earlier report — Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier: Turmoil at Flexport: Dave Clark, the former Amazon executive who was ousted as CEO of Flexport just a year into the job, fired back at its founder and board, calling recent reporting on the logistics company “deeply concerning.” Clark made the comments Monday in a lengthy post on social media site X following a report from CNBC that provided new information about his last days at Flexport, a freight forwarding and customs brokerage startup valued at $8 billion.
+  Later report — Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling: Lest you forget, Flexport founder Ryan Petersen just took back the CEO title after his hand-picked successor was pushed out.
+  Conclusion: the reports move from Clark's public response to a leadership transition at Flexport; the events changed in nature.
+
+Dataset reference (not used by retrieval):
+  Answer: Yes
+  Evidence titles: ['Sam Altman backs teens’ startup, Google unveils the Pixel 8 and TikTok tests an ad-free tier', 'Cruise hits the brakes on driverless, UAW makes progress and more EV backpedaling']
+
+QUERY: Considering the information from a BBC article detailing Sridevi's achievements in the Indian film industry and a Times of India report on her posthumous honors, which single character from a film portrayed by Sridevi has been recognized for its cultural impact and has also been commemorated with a special award after her passing?
+Demo category: null_query; ranking is computed now from the compact graph index.
+Graph index: 3,250,306 cl100k tokens (10,314,980 bytes); full graph: 39,342,860 tokens.
+
+GraphRAG top documents and evidence:
+  1. [2023-10-14T12:17:33+00:00] India to be one of world's fastest growing economies over next decade (score=0.01646)
+     URL: https://www.zeebiz.com/economy-infra/news-india-to-be-one-of-worlds-fastest-growing-economies-over-next-decade-259584
+     Evidence: By 2022, the size of the Indian GDP had already become larger than the GDP of the UK and also France.
+     Evidence: The rapidly growing Indian domestic consumer market as well as its large industrial sector have made India an increasingly important investment destination for a wide range of multinationals in many sectors, including manufacturing, infrastructure and services
+  2. [2023-12-17T09:00:48+00:00] At Christmas, Don McLean sings the praises of 'Silent Night,' other holiday classics: 'My mother's favorite' (score=0.01579)
+     URL: https://www.foxnews.com/lifestyle/at-christmas-don-mclean-sings-praises-silent-night-other-classics-my-mother-favorite-song
+     Evidence: "Vincent" was the second single off his "American Pie" album.
+     Evidence: It's a powerful song."
+
+‘AMERICAN PIE’ ICON DON MCLEAN ON AI: ‘IT’LL BE BETTER THAN WHAT PASSES ITSELF OFF AS MUSIC TODAY'
+
+The Grammy-award honoree, Songwriters Hall of Fame member and BBC Lifetime Achievement Award recipient's "Christmas Memories: Remixed &
+  3. [2023-12-19T04:10:35+00:00] Why Gogoro picked India as its new go-to market (score=0.01559)
+     URL: https://techcrunch.com/2023/12/18/gogoro-india/
+     Evidence: Gogoro’s approach to considering India as a manufacturing hub will also likely appeal to the government and help the company shift some of its production from China and enter new markets.
+     Evidence: It is also looking to partner with Indian and global automobile manufacturers who can deploy its technology, helping to grow its business in the country.
+  4. [2023-10-13T22:26:03+00:00] Billie Jean King sees progress in her crusade for more investment women’s sports: 'We’re kind of at a tipping point' (score=0.01551)
+     URL: https://fortune.com/2023/10/13/billie-jean-king-tennis-womens-sports-investment/
+     Evidence: She’s also an executive producer and host of “Groundbreakers,” a documentary about female athletes that airs on PBS on Nov.
+     Evidence: Open and the King-Riggs match at her annual awards dinner for the Women’s Sports Foundation in New York.
+  5. [2023-12-24T23:34:39+00:00] Christmas Day preview: 49ers, Ravens square off in potential Super Bowl sneak peek (score=0.01543)
+     URL: https://www.yardbarker.com/nfl/articles/christmas_day_preview_49ers_ravens_square_off_in_potential_super_bowl_sneak_peek/s1_13132_39720250
+     Evidence: 49ers RB Christian McCaffrey: If Purdy wasn't playing at such a high level — and the MVP wasn't a quarterback-driven award — it'd be difficult to argue against McCaffrey taking home the honors.
+     Evidence: The 23-year-old ranks first in the NFL in QBR (76) and touchdown passes (29) while ranking third in passing yards (3,795), all of which are especially impressive considering he's coming off offseason elbow surgery.
+
+Two-hop evidence bridges (article → entity ← article):
+  Entity: India
+    ← India to be one of world's fastest growing economies over next decade (2023-10-14T12:17:33+00:00)
+    ← Why Gogoro picked India as its new go-to market (2023-12-19T04:10:35+00:00)
+    ← Dissecting impact of Israel-Hamas conflict on markets  (2023-10-14T15:20:36+00:00)
+  Entity: Indian
+    ← India to be one of world's fastest growing economies over next decade (2023-10-14T12:17:33+00:00)
+    ← Why Gogoro picked India as its new go-to market (2023-12-19T04:10:35+00:00)
+    ← Dissecting impact of Israel-Hamas conflict on markets  (2023-10-14T15:20:36+00:00)
+  Entity: The Indian
+    ← India to be one of world's fastest growing economies over next decade (2023-10-14T12:17:33+00:00)
+    ← Why Gogoro picked India as its new go-to market (2023-12-19T04:10:35+00:00)
+    ← Dissecting impact of Israel-Hamas conflict on markets  (2023-10-14T15:20:36+00:00)
+  Entity: Award
+    ← Christmas Day preview: 49ers, Ravens square off in potential Super Bowl sneak peek (2023-12-24T23:34:39+00:00)
+    ← NBA Rookie of the Year Odds - Wembanyama the early favorite (2023-10-04T22:54:23+00:00)
+  Bridge edges use article/fact mention provenance; a shared entity alone does not establish a semantic relation.
+
+Matched SVO relation facts:
+  McCaffrey --take--> the honors | Christmas Day preview: 49ers, Ravens square off in potential Super Bowl sneak peek
+    Source sentence: 49ers RB Christian McCaffrey: If Purdy wasn't playing at such a high level — and the MVP wasn't a quarterback-driven award — it'd be difficult to argue against McCaffrey taking home the honors.
+  sportsbooks --gather--> this information | NBA Rookie of the Year Odds - Wembanyama the early favorite
+    Source sentence: But sportsbooks are also gathering this information, and they begin to tighten the NBA Rookie of the Year lines in response.
+  Ukie --tell--> the BBC | Microsoft Activision: What does deal mean for gamers?
+    Source sentence: Ukie, the body that represents games companies, told the BBC that this kind of international investment was "a crucial part" of the UK industry.
+  Jackson --capture--> another MVP Award | Christmas Day preview: 49ers, Ravens square off in potential Super Bowl sneak peek
+    Source sentence: Nevertheless, Baltimore needs an upset win for Jackson to capture another MVP Award, as he has thrown for 3,105 yards and 17 touchdowns while adding 741 yards on the ground with five scores this season.
+  Pros --be--> a lot more information | NBA Rookie of the Year Odds - Wembanyama the early favorite
+    Source sentence: Pros and cons of waiting to bet on the NBA Rookie of the Year:
+
+Pros:
+
+There is a lot more information available to make an informed bet.
+  India --ship--> goods | Dissecting impact of Israel-Hamas conflict on markets 
+    Source sentence: India shipped goods around $8billion to Israel.
+  This article --contain--> content | Microsoft Activision: What does deal mean for gamers?
+    Source sentence: This article contains content provided by Instagram.
+  Meanwhile Sophie --tell--> the BBC | Microsoft Activision: What does deal mean for gamers?
+    Source sentence: Meanwhile Sophie, who was named Ubisoft's content creator of the year, told the BBC she "just wants the games to win".
+  The company --pick--> India | Why Gogoro picked India as its new go-to market
+    Source sentence: The company has picked India as a strategic market from where it can reach a number of new users and enter new markets, starting with neighboring country Nepal, Luke said at the company’s launch in New Delhi.
+  Gogoro --pick--> India | Why Gogoro picked India as its new go-to market
+    Source sentence: Why Gogoro picked India as its new go-to market The Taiwanese company aims to put billions of dollars into the world's biggest two-wheeler market
+
+Gogoro co-founder and CEO Horace Luke wants to “go big” in India even as the Taiwanese company faces challenges i
+
+Dataset reference (not used by retrieval):
+  Answer: Insufficient information.
+  Evidence titles: []
+  Null caution: the retriever still returns ranked candidates; this run does not claim a reliable null classifier.
